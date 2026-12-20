@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>世界城市模型 · World City Model</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="city-canvas"></canvas>
+      <header class="hud-header">
+        <div class="brand">
+          <span class="brand-badge">SCALE 1:1200</span>
+          <h1>世界城市模型</h1>
+          <p class="subtitle">World City Architectural Miniature</p>
+        </div>
+        <div class="hud-meta" id="hud-meta">
+          <span class="pill" id="module-count">模組 0</span>
+        </div>
+      </header>
+      <aside class="hud-controls" id="hud-controls" aria-label="模型控制面板"></aside>
+      <footer class="hud-footer">
+        <span>左鍵旋轉 · 右鍵平移 · 滾輪縮放</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
