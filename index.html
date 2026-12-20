@@ -3,26 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>世界城市模型 · World City Model</title>
+    <title>Living 3D World Model · 高密度動態城市建模</title>
   </head>
   <body>
     <div id="app">
       <canvas id="city-canvas"></canvas>
-      <header class="hud-header">
-        <div class="brand">
-          <span class="brand-badge">SCALE 1:1200</span>
-          <h1>世界城市模型</h1>
-          <p class="subtitle">World City Architectural Miniature</p>
-        </div>
-        <div class="hud-meta" id="hud-meta">
-          <span class="pill" id="module-count">模組 0</span>
-        </div>
-      </header>
-      <aside class="hud-controls" id="hud-controls" aria-label="模型控制面板"></aside>
-      <footer class="hud-footer">
-        <span>左鍵旋轉 · 右鍵平移 · 滾輪縮放</span>
-      </footer>
+
+      <div id="hud-root" class="hud-root" aria-live="polite">
+        <header class="hud-topbar glass-panel">
+          <div class="brand">
+            <span class="brand-badge">LIVING 3D WORLD</span>
+            <h1>高密度動態 3D 城市模型</h1>
+          </div>
+          <div class="hud-stats" id="hud-stats">
+            <span class="stat-pill" id="stat-day">進度 Day 0 / 15</span>
+            <span class="stat-pill" id="stat-fps">FPS --</span>
+            <span class="stat-pill" id="stat-calls">Draw Calls --</span>
+          </div>
+        </header>
+
+        <aside class="hud-inspector glass-panel hidden" id="hud-inspector" aria-label="物件檢視面板"></aside>
+
+        <nav class="hud-toolbar glass-panel" id="hud-toolbar" aria-label="建造與控制工具列">
+          <span class="toolbar-placeholder">Day 0 基礎架構就緒 · 等待 Day 1 地形與天空系統啟動</span>
+        </nav>
+      </div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>

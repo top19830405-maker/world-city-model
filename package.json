@@ -3,17 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "Living 3D World Model — 高密度動態 3D 互動城市建模網頁遊戲",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "three": "^0.174.0"
   },
   "devDependencies": {
-    "@types/three": "^0.174.0",
-    "typescript": "^5.8.2",
     "vite": "^6.2.0"
   }
 }
