@@ -4,9 +4,9 @@
 
 ---
 
-## 15 天開發計畫（0 / 15）
+## 15 天開發計畫（1 / 15）
 
-- [ ] **Day 1：48×48 多層次河岸地形、物理天空與阻尼鏡頭系統**
+- [x] **Day 1：48×48 多層次河岸地形、物理天空與阻尼鏡頭系統**
   - **目標檔案**：`src/world/terrain.js`、`src/world/river.js`、`src/world/index.js`、`src/core/cameraController.js`、`src/ui/perfMonitor.js`、`src/core/engine.js`
   - **核心內容**：建立 48×48 多層次河岸地形（草地、階梯式石砌河堤護欄、河床深淺漸層與動態波紋高光河道）、配置 Three.js 物理天空球（`Sky`）與方向光陰影、實作阻尼軌道相機＋WASD 鍵盤平移移動，並於右上角顯示即時 FPS／Draw Call／三角形數效能監控面板。
   - **驗收標準**：河面波紋流暢動畫且有水面反光；石砌河堤護欄以 InstancedMesh 鋪設無穿模；WASD 與滑鼠阻尼操作順滑；右上角 FPS 與 Draw Call 數據即時更新且初始 Draw Calls < 40。

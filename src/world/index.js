@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { TerrainSystem } from './terrain.js';
+import { RiverSystem } from './river.js';
 
 /**
- * World Manager: coordinates terrain, river, auto-connecting roads,
- * elevated transit tracks, and street props (Days 1, 3, 6, 13).
+ * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
+ * auto-connecting roads (Day 3), elevated transit tracks (Day 6), and street props.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -14,20 +16,25 @@ export class WorldManager {
     this.root.name = 'WorldRoot';
     this.engine.scene.add(this.root);
 
-    // Day 0 reference grid so the initialized scene has clean visual orientation
-    const worldSpan = state.gridSize * state.tileSize;
-    this._placeholderGrid = new THREE.GridHelper(worldSpan, state.gridSize, 0x38bdf8, 0x1e293b);
-    this._placeholderGrid.position.y = 0.01;
-    this.root.add(this._placeholderGrid);
+    this.terrain = new TerrainSystem(state, textures);
+    this.river = new RiverSystem(state, textures, engine);
+
+    this.root.add(this.terrain.group);
+    this.root.add(this.river.group);
+
+    this._unsubGridToggle = this.state.events.on('ui:toggleGrid', (visible) => {
+      this.terrain.setGridVisible(visible);
+    });
   }
 
-  update(_delta, _elapsed) {
-    // Subsystems (river ripples, traffic lights, wind trees) hook in starting Day 1
+  update(delta, elapsed) {
+    this.river.update(delta, elapsed);
   }
 
   dispose() {
-    this._placeholderGrid.geometry.dispose();
-    this._placeholderGrid.material.dispose();
+    if (this._unsubGridToggle) this._unsubGridToggle();
+    this.terrain.dispose();
+    this.river.dispose();
     this.engine.scene.remove(this.root);
   }
 }

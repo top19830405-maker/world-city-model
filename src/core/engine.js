@@ -5,10 +5,12 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { CameraController } from './cameraController.js';
 
 /**
  * Core 3D Engine managing Scene, Camera, WebGLRenderer, OrbitControls,
- * physical Sky dome, EffectComposer + UnrealBloomPass, and the main RAF loop.
+ * WASD CameraController, physical Sky dome, EffectComposer + UnrealBloomPass,
+ * and the main RAF loop with accurate per-frame telemetry.
  */
 export class CityEngine {
   constructor(canvas, state) {
@@ -16,14 +18,14 @@ export class CityEngine {
     this.state = state;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0b101b);
-    this.scene.fog = new THREE.FogExp2(0x162238, 0.0045);
+    this.scene.background = new THREE.Color(0x9bc4e8);
+    this.scene.fog = new THREE.FogExp2(0xb8d4ec, 0.0026);
 
     const width = window.innerWidth;
     const height = window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(48, width / height, 0.2, 600);
-    this.camera.position.set(42, 34, 42);
+    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.25, 650);
+    this.camera.position.set(36, 26, 44);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -36,40 +38,44 @@ export class CityEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.info.autoReset = false;
 
-    // Damped OrbitControls (expanded with WASD & camera modes in Day 1 / Day 15)
+    // Damped OrbitControls + inertial WASD CameraController
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.06;
-    this.controls.maxPolarAngle = Math.PI * 0.485;
+    this.controls.dampingFactor = 0.065;
+    this.controls.maxPolarAngle = Math.PI * 0.482;
     this.controls.minDistance = 8;
-    this.controls.maxDistance = 160;
+    this.controls.maxDistance = 155;
     this.controls.target.set(0, 0, 0);
+
+    this.cameraController = new CameraController(this.camera, this.controls, this.state);
 
     // Physical Sky dome (driven dynamically by Weather/Day-Night system)
     this.sky = new Sky();
-    this.sky.scale.setScalar(450);
+    this.sky.scale.setScalar(500);
     this.scene.add(this.sky);
-    this._initDefaultSky();
 
-    // Base lighting rig (refined in Day 1, Day 10, Day 11)
-    this.ambientLight = new THREE.HemisphereLight(0xcbe8ff, 0x263244, 0.65);
+    // Base lighting rig (refined in Day 10 & Day 11)
+    this.ambientLight = new THREE.HemisphereLight(0xd6ecff, 0x3b4d3e, 0.72);
     this.scene.add(this.ambientLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff4df, 1.8);
-    this.sunLight.position.set(45, 65, 30);
+    this.sunLight = new THREE.DirectionalLight(0xfff5e4, 2.05);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 5;
     this.sunLight.shadow.camera.far = 220;
-    const shadowBounds = 65;
+    const shadowBounds = 64;
     this.sunLight.shadow.camera.left = -shadowBounds;
     this.sunLight.shadow.camera.right = shadowBounds;
     this.sunLight.shadow.camera.top = shadowBounds;
     this.sunLight.shadow.camera.bottom = -shadowBounds;
-    this.sunLight.shadow.bias = -0.0005;
+    this.sunLight.shadow.bias = -0.00045;
     this.scene.add(this.sunLight);
+
+    this._sunDir = new THREE.Vector3();
+    this._initDefaultSky();
 
     // Post-processing pipeline (EffectComposer + UnrealBloomPass + OutputPass)
     this.usePostProcessing = true;
@@ -77,9 +83,9 @@ export class CityEngine {
     this.renderPass = new RenderPass(this.scene, this.camera);
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.32, // strength (tuned dynamically in Day 11)
-      0.45, // radius
-      0.86  // threshold
+      0.28, // strength (tuned dynamically in Day 11)
+      0.42, // radius
+      0.88  // threshold
     );
     this.outputPass = new OutputPass();
 
@@ -109,16 +115,22 @@ export class CityEngine {
 
   _initDefaultSky() {
     const uniforms = this.sky.material.uniforms;
-    uniforms.turbidity.value = 4.5;
-    uniforms.rayleigh.value = 1.8;
-    uniforms.mieCoefficient.value = 0.004;
-    uniforms.mieDirectionalG.value = 0.78;
+    uniforms.turbidity.value = 3.8;
+    uniforms.rayleigh.value = 1.65;
+    uniforms.mieCoefficient.value = 0.0045;
+    uniforms.mieDirectionalG.value = 0.8;
+    this.setSunAngles(34, 138);
+  }
 
-    const sun = new THREE.Vector3();
-    const phi = THREE.MathUtils.degToRad(90 - 38);
-    const theta = THREE.MathUtils.degToRad(145);
-    sun.setFromSphericalCoords(1, phi, theta);
-    uniforms.sunPosition.value.copy(sun);
+  /**
+   * Synchronize physical Sky dome sunPosition and shadow-casting sunLight.
+   */
+  setSunAngles(elevationDeg, azimuthDeg) {
+    const phi = THREE.MathUtils.degToRad(90 - elevationDeg);
+    const theta = THREE.MathUtils.degToRad(azimuthDeg);
+    this._sunDir.setFromSphericalCoords(1, phi, theta);
+    this.sky.material.uniforms.sunPosition.value.copy(this._sunDir);
+    this.sunLight.position.copy(this._sunDir).multiplyScalar(85);
   }
 
   registerUpdatable(system) {
@@ -134,6 +146,7 @@ export class CityEngine {
       const delta = Math.min(this._clock.getDelta(), 0.1);
       const elapsed = this._clock.elapsedTime;
 
+      this.cameraController.update(delta);
       this.controls.update();
 
       for (const system of this._updatables) {
@@ -142,6 +155,7 @@ export class CityEngine {
         }
       }
 
+      this.renderer.info.reset();
       if (this.usePostProcessing) {
         this.composer.render();
       } else {
@@ -163,7 +177,7 @@ export class CityEngine {
   _updateMetrics(delta) {
     this._frameCount += 1;
     this._fpsAccumulator += delta;
-    if (this._fpsAccumulator >= 0.5) {
+    if (this._fpsAccumulator >= 0.45) {
       const info = this.renderer.info;
       this.metrics.fps = Math.round(this._frameCount / this._fpsAccumulator);
       this.metrics.drawCalls = info.render.calls;
@@ -189,6 +203,7 @@ export class CityEngine {
   dispose() {
     this.stop();
     window.removeEventListener('resize', this._onResize);
+    this.cameraController.dispose();
     this.controls.dispose();
     this.composer.dispose();
     this.renderer.dispose();
