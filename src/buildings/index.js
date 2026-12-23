@@ -9,6 +9,7 @@ import {
 } from './industrial.js';
 import { SignageCanvasSystem } from '../textures/signageCanvas.js';
 import { NeonSignageSystem } from './neonSignage.js';
+import { LandmarkSystem, LANDMARK_SPECS } from './landmarks.js';
 
 const MAX_INSTANCES_PER_MODEL = 512;
 
@@ -47,6 +48,7 @@ export class BuildingManager {
     this.signageCanvas = new SignageCanvasSystem(this.textures);
     this.neonSignage = new NeonSignageSystem(this.root, this.state, this.signageCanvas);
     this.smokeSystem = new ChimneySmokeSystem(this.root, this.state);
+    this.landmarks = new LandmarkSystem(this.root, this.state, this.textures);
 
     this._bindEvents();
 
@@ -285,6 +287,9 @@ export class BuildingManager {
     if ((prevId && prevId.startsWith('ind_')) || (nextId && nextId.startsWith('ind_'))) {
       this._syncSmokeSources();
     }
+    if (this.landmarks && ((prev && LANDMARK_SPECS[prev.type]) || (next && LANDMARK_SPECS[next.type]))) {
+      this.landmarks.syncTile(gx, gz, prev, next);
+    }
   }
 
   _syncSmokeSources() {
@@ -413,6 +418,9 @@ export class BuildingManager {
     }
     this._syncCommercialSignage();
     this._syncSmokeSources();
+    if (this.landmarks) {
+      this.landmarks.rebuildAll();
+    }
   }
 
   onDayNightUpdate({ nightFactor = 0 }) {
@@ -427,12 +435,18 @@ export class BuildingManager {
     if (this.neonSignage) {
       this.neonSignage.onDayNightUpdate({ nightFactor });
     }
+    if (this.landmarks) {
+      this.landmarks.onDayNightUpdate({ nightFactor });
+    }
   }
 
   onWeatherUpdate({ wetness = 0 }) {
     this.textures.updateEnvironment({ wetness });
     if (this._trimMat) {
       this._trimMat.roughness = THREE.MathUtils.lerp(0.65, 0.26, wetness);
+    }
+    if (this.landmarks) {
+      this.landmarks.onWeatherUpdate({ wetness });
     }
   }
 
@@ -443,6 +457,9 @@ export class BuildingManager {
     if (this.smokeSystem) {
       this.smokeSystem.update(delta);
     }
+    if (this.landmarks) {
+      this.landmarks.update(delta, elapsed);
+    }
   }
 
   dispose() {
@@ -451,6 +468,9 @@ export class BuildingManager {
     }
     this._unsubs.length = 0;
 
+    if (this.landmarks) {
+      this.landmarks.dispose();
+    }
     if (this.smokeSystem) {
       this.smokeSystem.dispose();
     }

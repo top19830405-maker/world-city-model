@@ -5,6 +5,7 @@ import { PBR_PALETTE_ITEMS, PBR_PALETTE_MAP } from '../world/gridInteraction.js'
 import { RESIDENTIAL_SPECS } from '../buildings/residential.js';
 import { COMMERCIAL_SPECS } from '../buildings/commercial.js';
 import { INDUSTRIAL_SPECS } from '../buildings/industrial.js';
+import { LANDMARK_SPECS } from '../buildings/landmarks.js';
 import { TOOL_TYPES, WEATHER_TYPES } from '../core/state.js';
 
 const TERRAIN_LABELS = {
@@ -409,6 +410,7 @@ export class UIManager {
       const resSpec = resKey ? RESIDENTIAL_SPECS[resKey] : null;
       const comSpec = COMMERCIAL_SPECS[tile.content.type] || null;
       const indSpec = INDUSTRIAL_SPECS[tile.content.type] || null;
+      const lmSpec = LANDMARK_SPECS[tile.content.type] || null;
       const isMetro = tile.content.type === 'metro_rail' || tile.content.type === 'metro_station';
       this._tileObjEl.textContent = resSpec
         ? `${resSpec.label} (Lv${resSpec.level})`
@@ -416,9 +418,11 @@ export class UIManager {
           ? `${comSpec.label} (Lv${comSpec.level})`
           : indSpec
             ? indSpec.label
-            : isBridge && !isMetro
-              ? '跨河鋼構大橋'
-              : mod.label;
+            : lmSpec
+              ? lmSpec.label
+              : isBridge && !isMetro
+                ? '跨河鋼構大橋'
+                : mod.label;
       this._tileRotEl.textContent = isMetro
         ? `高架系統 / ${tile.content.type === 'metro_station' ? '雙側月台+列車停靠' : '跨河高架橋墩'}`
         : mod.isRoadSystem
@@ -427,14 +431,18 @@ export class UIManager {
             ? `${(tile.content.rotation ?? 0) * 90}° / 變體 ${['A', 'B', 'C'][resSpec.variant]}`
             : comSpec
               ? `${(tile.content.rotation ?? 0) * 90}° / 霓虹+LED看板`
-              : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
+              : lmSpec
+                ? `${(tile.content.rotation ?? 0) * 90}° / 特色地標`
+                : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
       this._tileDescEl.textContent = resSpec
         ? resSpec.description
         : comSpec
           ? comSpec.description
           : indSpec
             ? indSpec.description
-            : mod.description;
+            : lmSpec
+              ? lmSpec.description
+              : mod.description;
       this._renderChannelBadges(spec);
     } else {
       this._tileObjEl.textContent = '空地';

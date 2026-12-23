@@ -5,10 +5,20 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 6 / 15（工業區鋸齒廠房／儲油貨櫃／煙囪粒子＋高架捷運軌道與 3 節列車完成）
+- **當前進度**：Day 7 / 15（5 座博物館級特色地標建築完成，核心城市天際線成型）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 29 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 6 工業廠房／煙霧粒子／高架軌道／列車停靠測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 30 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 7 5 座地標／摩天輪旋轉／棒球場光柱／Undo-Redo 測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 7 完成紀錄（7 / 15）
+- **新增檔案**：
+  - `src/buildings/landmarks.js`：`LandmarkSystem` 實作 5 座多構件特色地標——`lm_bamboo_tower`（8 段竹節玻璃觀景塔＋規律閃爍紅光避雷針）、`lm_ferris_wheel`（雙 A 字塔架＋16 座彩色座艙持續旋轉＋夜間漸層霓虹雙環）、`lm_stadium`（紅土內野／草皮／環形看台／半罩屋頂＋4 座夜間強力投射燈光柱）、`lm_museum`（水景廣場＋懸挑清水模量體＋斜切玻璃中庭＋戶外紅鋼雕塑）、`lm_cable_bridge`（跨河雙座人字形橋塔＋16 條對稱斜張鋼纜＋洗牆燈）。
+- **修改檔案**：
+  - `src/buildings/index.js`、`src/world/gridInteraction.js`、`src/ui/index.js`、`index.html`：整合 `LandmarkSystem` 生命週期、加入 5 座地標建造工具、並於東西兩岸天際線預先配置全部 5 座地標。
+- **預估幾何複雜度與效能狀態**：
+  - **新增幾何**：5 座地標採內部結構合併共用材質，合計僅增加約 **18 個 Draw Calls**（全城約 **130～145 Draw Calls**，維持 60fps 流暢幀率）。
 
 ---
 
