@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { MetroTrainSystem } from './metroTrain.js';
 import { TrafficSystem } from './trafficSystem.js';
+import { PedestrianSystem } from './pedestrians.js';
+import { WildlifeAndFerrySystem } from './wildlifeAndFerry.js';
 
 /**
  * Agent Manager: coordinates elevated metro trains (Day 6), InstancedMesh smart
- * multi-vehicle traffic (Day 8), animated pedestrians, birds, and ferries (Day 9).
+ * multi-vehicle traffic (Day 8), animated pedestrians (Day 9), birds, and ferries (Day 9).
  */
 export class AgentManager {
   constructor(engine, state, textures) {
@@ -18,25 +20,25 @@ export class AgentManager {
 
     this.metroTrain = new MetroTrainSystem(this.root, this.state);
     this.traffic = new TrafficSystem(this.root, this.state);
+    this.pedestrians = new PedestrianSystem(this.root, this.state);
+    this.ecology = new WildlifeAndFerrySystem(this.root, this.state);
+
     this.traffic.rebuildNetwork();
+    this.pedestrians.rebuild();
   }
 
   update(delta, elapsed) {
-    if (this.metroTrain) {
-      this.metroTrain.update(delta);
-    }
-    if (this.traffic) {
-      this.traffic.update(delta, elapsed);
-    }
+    if (this.metroTrain) this.metroTrain.update(delta);
+    if (this.traffic) this.traffic.update(delta, elapsed);
+    if (this.pedestrians) this.pedestrians.update(delta, elapsed);
+    if (this.ecology) this.ecology.update(delta, elapsed);
   }
 
   dispose() {
-    if (this.traffic) {
-      this.traffic.dispose();
-    }
-    if (this.metroTrain) {
-      this.metroTrain.dispose();
-    }
+    if (this.ecology) this.ecology.dispose();
+    if (this.pedestrians) this.pedestrians.dispose();
+    if (this.traffic) this.traffic.dispose();
+    if (this.metroTrain) this.metroTrain.dispose();
     this.engine.scene.remove(this.root);
   }
 }

@@ -226,6 +226,19 @@ export const PBR_PALETTE_ITEMS = Object.freeze([
     partsCount: 26,
   },
   {
+    id: 'park_fountain',
+    pbrKey: 'sidewalk',
+    pbrOptions: { tactileStrip: false },
+    isRoadSystem: true,
+    label: '公園噴水池廣場',
+    shortLabel: '噴水公園',
+    height: 0.9,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '花崗岩廣場、動態噴水池水花粒子、公園長椅、樹叢與夜間水池微光',
+    partsCount: 11,
+  },
+  {
     id: 'pbr_asphalt',
     pbrKey: 'asphalt',
     pbrOptions: { marked: true },
@@ -1319,7 +1332,10 @@ export class GridInteractionSystem {
       { gx: 16, gz: frontGz, type: 'lm_museum', variant: 0, rotation: 0 },
       { gx: 18, gz: 30, type: 'lm_ferris_wheel', variant: 0, rotation: 1 },
       { gx: 13, gz: 31, type: 'lm_stadium', variant: 0, rotation: 0 },
-      { gx: 14, gz: 24, type: 'lm_cable_bridge', variant: 0, rotation: 0 }
+      { gx: 14, gz: 24, type: 'lm_cable_bridge', variant: 0, rotation: 0 },
+      // Day 9 Waterfront Fountain Parks
+      { gx: 18, gz: frontGz - 1, type: 'park_fountain', variant: 0, rotation: 0 },
+      { gx: 21, gz: 30, type: 'park_fountain', variant: 0, rotation: 2 }
     );
 
     // Day 6 Starter Elevated Metro Line spanning the river at gx=28 (with 2 stations!)

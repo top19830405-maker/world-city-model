@@ -5,10 +5,22 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 8 / 15（智慧多車種交通系統：108 輛 `InstancedMesh` 車流與紅綠燈排隊完成）
+- **當前進度**：Day 9 / 15（活體行人＋雨傘連動、公園噴水池水花、盤旋飛鳥與河面渡輪完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 32 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 8（108 輛車、夜燈光錐、緊急閃燈、零洩漏）測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 35 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 9（行人斑馬線等待、雨傘展開、噴水池水花、飛鳥、渡輪尾波）測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 9 完成紀錄（9 / 15）
+- **新增檔案**：
+  - `src/agents/pedestrians.js`：`PedestrianSystem` 以 `InstancedMesh` 運行雙向人行道多色行人（擺手跨步、斑馬線遇紅燈等待），並具備雨天自動展開彩色雨傘機制。
+  - `src/world/parkProps.js`：`ParkPropsSystem` 實作 `park_fountain` 公園噴水池廣場（花崗岩池體、長椅、樹木、夜間池底藍光與 240 顆動態水花粒子）。
+  - `src/agents/wildlifeAndFerry.js`：`WildlifeAndFerrySystem` 實作 3 群空中盤旋拍翼飛鳥與沿河道彎曲中心線航行的渡輪（含白色尾波泡沫與夜間船艙暖光）。
+- **修改檔案**：
+  - `src/world/index.js`、`src/agents/index.js`、`src/world/gridInteraction.js`、`index.html`：串接公園、行人與生態系統，於兩岸濱河地帶新增 2 座噴水公園並更新進度為 `Day 9 / 15`。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 `InstancedMesh` 池**：行人 2 池＋公園 3 池＋飛鳥 1 池＋渡輪/尾波 3 池，全城約 **150～165 Draw Calls**（維持 60fps 流暢幀率）。
 
 ---
 
