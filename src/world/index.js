@@ -6,12 +6,14 @@ import { BridgeSystem } from './bridges.js';
 import { StreetPropsSystem } from './streetProps.js';
 import { ElevatedRailSystem } from './elevatedRail.js';
 import { ParkPropsSystem } from './parkProps.js';
+import { FoliageWindSystem } from './foliageWind.js';
+import { RiverwalkParkSystem } from './riverwalkPark.js';
 import { GridInteractionSystem } from './gridInteraction.js';
 
 /**
  * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
  * auto-connecting bitmask roads, cross-river bridges, elevated metro rails,
- * park fountains, InstancedMesh street props, and interactive grid placement.
+ * park fountains, wind-swaying cherry blossoms, riverwalk boardwalk, and street props.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -29,6 +31,8 @@ export class WorldManager {
     this.bridges = new BridgeSystem(engine, state, textures);
     this.elevatedRail = new ElevatedRailSystem(engine, state);
     this.parks = new ParkPropsSystem(engine, state);
+    this.foliage = new FoliageWindSystem(this.root, state);
+    this.riverwalk = new RiverwalkParkSystem(this.root, state);
     this.streetProps = new StreetPropsSystem(engine, state);
     this.gridInteraction = new GridInteractionSystem(engine, state, textures);
 
@@ -41,7 +45,6 @@ export class WorldManager {
     this.root.add(this.streetProps.group);
     this.root.add(this.gridInteraction.group);
 
-    // Ensure initial seeded showcase roads, bridges, elevated rail, parks & street props render immediately
     this.roads.rebuild();
     this.bridges.rebuild();
     this.elevatedRail.rebuild();
@@ -56,6 +59,7 @@ export class WorldManager {
   update(delta, elapsed) {
     this.river.update(delta, elapsed);
     this.parks.update(delta);
+    this.foliage.update(delta, elapsed);
     this.streetProps.update(delta, elapsed);
     this.gridInteraction.update(delta, elapsed);
   }
@@ -64,6 +68,8 @@ export class WorldManager {
     if (this._unsubGridToggle) this._unsubGridToggle();
     this.gridInteraction.dispose();
     this.streetProps.dispose();
+    this.riverwalk.dispose();
+    this.foliage.dispose();
     this.parks.dispose();
     this.elevatedRail.dispose();
     this.bridges.dispose();

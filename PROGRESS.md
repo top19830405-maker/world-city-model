@@ -5,10 +5,20 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 12 / 15（Glassmorphism HUD、城市經濟稅收結算與 3D 地價／電力熱力圖完成）
+- **當前進度**：Day 13 / 15（施工塔吊升級動畫、GPU 風動櫻花樹與河濱木棧道完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 43 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 12（經濟扣款／稅收結算／地價與電力 3D 熱力圖）測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 46 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 13（黃色鷹架與旋轉塔吊升級、GPU 風動樹木、木棧道地燈）測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 13 完成紀錄（13 / 15）
+- **新增檔案**：
+  - `src/buildings/construction.js`：`ConstructionUpgradeSystem` 偵測符合道路＋公園條件之 Lv1 建築，觸發黃色鷹架與旋轉塔吊施工階段並自動升級。
+  - `src/world/foliageWind.js`：`FoliageWindSystem` 以自訂 `onBeforeCompile` GPU 頂點著色器驅動 64 棵河岸櫻花樹與行道樹隨風搖曳。
+  - `src/world/riverwalkPark.js`：`RiverwalkParkSystem` 沿河濱步道鋪設木棧道與夜間發光地燈。
+- **修改檔案**：
+  - `src/buildings/index.js`、`src/world/index.js`、`index.html`：掛載施工升級、風動植栽與木棧道系統並更新進度為 `Day 13 / 15`。
 
 ---
 

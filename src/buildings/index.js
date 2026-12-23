@@ -10,6 +10,7 @@ import {
 import { SignageCanvasSystem } from '../textures/signageCanvas.js';
 import { NeonSignageSystem } from './neonSignage.js';
 import { LandmarkSystem, LANDMARK_SPECS } from './landmarks.js';
+import { ConstructionUpgradeSystem } from './construction.js';
 
 const MAX_INSTANCES_PER_MODEL = 512;
 
@@ -49,6 +50,7 @@ export class BuildingManager {
     this.neonSignage = new NeonSignageSystem(this.root, this.state, this.signageCanvas);
     this.smokeSystem = new ChimneySmokeSystem(this.root, this.state);
     this.landmarks = new LandmarkSystem(this.root, this.state, this.textures);
+    this.construction = new ConstructionUpgradeSystem(this.root, this.state);
 
     this._bindEvents();
 
@@ -460,6 +462,9 @@ export class BuildingManager {
     if (this.landmarks) {
       this.landmarks.update(delta, elapsed);
     }
+    if (this.construction) {
+      this.construction.update(delta);
+    }
   }
 
   dispose() {
@@ -468,6 +473,9 @@ export class BuildingManager {
     }
     this._unsubs.length = 0;
 
+    if (this.construction) {
+      this.construction.dispose();
+    }
     if (this.landmarks) {
       this.landmarks.dispose();
     }
