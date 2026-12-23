@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PerfMonitor } from './perfMonitor.js';
+import { HeatmapOverlay } from './heatmapOverlay.js';
+import { TILE_ECONOMICS } from '../core/economy.js';
 import { PBR_MATERIAL_SPECS } from '../textures/index.js';
 import { PBR_PALETTE_ITEMS, PBR_PALETTE_MAP } from '../world/gridInteraction.js';
 import { RESIDENTIAL_SPECS } from '../buildings/residential.js';
@@ -48,12 +50,46 @@ export class UIManager {
     this._tmpSky = new THREE.Color();
 
     this.perfMonitor = new PerfMonitor(state, this._statsEl);
+    this.heatmap = new HeatmapOverlay(engine.scene, state);
+    this._activeCategory = 'all';
+    this._initEconomyPills();
     this._renderToolbar();
     this._renderInspector();
     this._bindEvents();
 
     // Sync initial time-of-day preview visuals cleanly
     this._applyTimePreview(this.state.timeOfDay);
+  }
+
+  _initEconomyPills() {
+    if (!this._statsEl) return;
+    const mkPill = (id, text) => {
+      const el = document.createElement('span');
+      el.id = id;
+      el.className = 'stat-pill';
+      el.textContent = text;
+      this._statsEl.prepend(el);
+      return el;
+    };
+    this._happyPill = mkPill('stat-happy', '幸福 80%');
+    this._powerPill = mkPill('stat-power', '電力 0/50');
+    this._popPill = mkPill('stat-pop', '人口 0');
+    this._fundsPill = mkPill('stat-funds', '$50,000');
+    this._renderEconomy(this.state.economy);
+  }
+
+  _renderEconomy(eco) {
+    if (!eco) return;
+    if (this._fundsPill) this._fundsPill.textContent = `$${(eco.funds ?? 0).toLocaleString()}`;
+    if (this._popPill) this._popPill.textContent = `人口 ${(eco.population ?? 0).toLocaleString()}`;
+    if (this._powerPill) {
+      this._powerPill.textContent = `電力 ${eco.powerUsed ?? 0}/${eco.powerProduced ?? 0}`;
+      this._powerPill.dataset.health = (eco.powerUsed ?? 0) <= (eco.powerProduced ?? 0) ? 'good' : 'crit';
+    }
+    if (this._happyPill) {
+      this._happyPill.textContent = `幸福 ${eco.happiness ?? 80}%`;
+      this._happyPill.dataset.health = (eco.happiness ?? 80) >= 70 ? 'good' : 'warn';
+    }
   }
 
   _bindEvents() {
@@ -89,6 +125,9 @@ export class UIManager {
       }),
       this.state.events.on('grid:tileChanged', () => {
         this._updateInspectorTile();
+      }),
+      this.state.events.on('economy:updated', (eco) => {
+        this._renderEconomy(eco);
       })
     );
   }
@@ -320,7 +359,36 @@ export class UIManager {
       wetChips.appendChild(chip);
     }
 
-    envSec.append(envTitle, timeRow, this._timeSlider, timeChips, wetRow, this._wetSlider, wetChips);
+    // Heatmap 3D Overlay toggles
+    const hmRow = document.createElement('div');
+    hmRow.className = 'inspector-row';
+    const hmLbl = document.createElement('span');
+    hmLbl.className = 'inspector-label';
+    hmLbl.textContent = '3D 城市熱力圖';
+    hmRow.append(hmLbl);
+
+    const hmChips = document.createElement('div');
+    hmChips.className = 'chip-row';
+    const hmButtons = [];
+    for (const h of [
+      { label: '關閉', mode: 'none' },
+      { label: '地價熱力', mode: 'landValue' },
+      { label: '電力覆蓋', mode: 'power' },
+    ]) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `chip-btn${h.mode === 'none' ? ' active' : ''}`;
+      chip.textContent = h.label;
+      chip.addEventListener('click', () => {
+        for (const b of hmButtons) b.classList.remove('active');
+        chip.classList.add('active');
+        this.state.events.emit('ui:setHeatmap', h.mode);
+      });
+      hmButtons.push(chip);
+      hmChips.appendChild(chip);
+    }
+
+    envSec.append(envTitle, timeRow, this._timeSlider, timeChips, wetRow, this._wetSlider, wetChips, hmRow, hmChips);
 
     this._inspectorEl.append(tileSec, divider, envSec);
     this._updateInspectorTile();
@@ -574,6 +642,9 @@ export class UIManager {
       if (typeof unsub === 'function') unsub();
     }
     this._unsubs.length = 0;
+    if (this.heatmap) {
+      this.heatmap.dispose();
+    }
     if (this.perfMonitor) {
       this.perfMonitor.dispose();
     }

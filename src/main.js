@@ -8,6 +8,7 @@ import { AgentManager } from './agents/index.js';
 import { WeatherManager } from './weather/index.js';
 import { AudioManager } from './audio/index.js';
 import { UIManager } from './ui/index.js';
+import { EconomySystem } from './core/economy.js';
 
 function bootstrap() {
   const canvas = document.getElementById('city-canvas');
@@ -26,12 +27,14 @@ function bootstrap() {
   agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
   const weather = new WeatherManager(engine, state);
   const audio = new AudioManager(state);
+  const economy = new EconomySystem(state);
   const ui = new UIManager(engine, state, textures);
 
   engine.registerUpdatable(world);
   engine.registerUpdatable(buildings);
   engine.registerUpdatable(agents);
   engine.registerUpdatable(weather);
+  engine.registerUpdatable(economy);
   engine.registerUpdatable({
     update: (delta) => audio.update(delta, engine.camera.position.y),
   });
@@ -48,6 +51,7 @@ function bootstrap() {
     agents,
     weather,
     audio,
+    economy,
     ui,
   };
 }

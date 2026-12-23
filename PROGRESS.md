@@ -5,10 +5,19 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 11 / 15（電影級 Bloom 後處理、24 小時晝夜循環與星空月亮完成）
+- **當前進度**：Day 12 / 15（Glassmorphism HUD、城市經濟稅收結算與 3D 地價／電力熱力圖完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 41 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 11（24 小時自動流逝、星空與月亮軌道、Bloom 動態調校）測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 43 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 12（經濟扣款／稅收結算／地價與電力 3D 熱力圖）測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 12 完成紀錄（12 / 15）
+- **新增檔案**：
+  - `src/core/economy.js`：`EconomySystem` 實作建築造價扣款／拆除退費、人口／發電量／用電量／幸福度即時計算及每 5 秒稅收結算。
+  - `src/ui/heatmapOverlay.js`：`HeatmapOverlay` 以單一 `InstancedMesh` 繪製「地價熱力圖」與「電力覆蓋熱力圖」。
+- **修改檔案**：
+  - `src/main.js`、`src/ui/index.js`、`index.html`：頂部 HUD 顯示即時金幣／人口／電力／幸福度膠囊，右側面板新增「地價熱力／電力覆蓋」一鍵切換並更新進度為 `Day 12 / 15`。
 
 ---
 
