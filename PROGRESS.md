@@ -5,10 +5,20 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 15 / 15（旗艦級大型示範都會、四重視角漫遊、JSON 存讀檔與截圖模式全數完工）
+- **當前進度**：Phase 2 — Day 16 / 20（璀璨河岸煙火慶典、旋轉燈塔碼頭與高空探照燈完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript + Web Audio API
 - **建置驗證狀態**：
-  - 全專案 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、Mock Three.js Day 15（260 格旗艦都會佈局、四重視角無穿地切換、JSON 存讀檔 100% 還原、截圖模式切換）測試通過，並推送至 GitHub Actions (`npm ci && npm run build`) 建置部署。
+  - 全專案 54 個 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、ES 模組 import/export 完整性 0 錯誤、Mock Three.js Day 16（煙火齊射爆炸＋燈塔光錐夜間／濃霧增益）測試通過。
+
+---
+
+## Day 16 完成紀錄（Phase 2 — 16 / 20）
+- **新增檔案**：
+  - `src/weather/fireworks.js`：`FireworksSystem` 以雙 `InstancedMesh`（火箭＋420 顆加色混合閃爍星火）與動態天際 `PointLight` 實作河岸煙火慶典，支援夜間晴空自動綻放與 `F` 鍵／按鈕一鍵 5 連發齊射（僅增加 2 Draw Calls）。
+  - `src/world/harborLighthouse.js`：`HarborLighthouseSystem` 於東岸河彎打造 12 構件紅白條紋燈塔與木棧碼頭（純 Canvas2D 磚紋條紋貼圖），搭配 360° 旋轉雙光錐與兩道市區夜間高空探照燈，於夜間與濃霧／暴雨自動增強亮度。
+- **修改檔案**：
+  - `src/audio/sfxSynth.js`、`src/audio/index.js`：新增純 Web Audio API 合成的 `playFireworkBurst()`（低頻氣壓爆裂＋高通濾波星火碎裂聲）並串接 `fx:fireworkBurst` 事件。
+  - `src/weather/index.js`、`src/world/index.js`、`src/ui/index.js`、`index.html`：掛載煙火與燈塔系統、新增工具列「煙火 (F)」快捷鈕並更新進度為 `Day 16 / 20`。
 
 ---
 

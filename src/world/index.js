@@ -8,12 +8,14 @@ import { ElevatedRailSystem } from './elevatedRail.js';
 import { ParkPropsSystem } from './parkProps.js';
 import { FoliageWindSystem } from './foliageWind.js';
 import { RiverwalkParkSystem } from './riverwalkPark.js';
+import { HarborLighthouseSystem } from './harborLighthouse.js';
 import { GridInteractionSystem } from './gridInteraction.js';
 
 /**
  * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
  * auto-connecting bitmask roads, cross-river bridges, elevated metro rails,
- * park fountains, wind-swaying cherry blossoms, riverwalk boardwalk, and street props.
+ * park fountains, wind-swaying cherry blossoms, riverwalk boardwalk, harbor lighthouse,
+ * and street props.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -33,6 +35,7 @@ export class WorldManager {
     this.parks = new ParkPropsSystem(engine, state);
     this.foliage = new FoliageWindSystem(this.root, state);
     this.riverwalk = new RiverwalkParkSystem(this.root, state);
+    this.lighthouse = new HarborLighthouseSystem(engine, state);
     this.streetProps = new StreetPropsSystem(engine, state);
     this.gridInteraction = new GridInteractionSystem(engine, state, textures);
 
@@ -60,12 +63,14 @@ export class WorldManager {
     this.river.update(delta, elapsed);
     this.parks.update(delta);
     this.foliage.update(delta, elapsed);
+    this.lighthouse.update(delta);
     this.streetProps.update(delta, elapsed);
     this.gridInteraction.update(delta, elapsed);
   }
 
   dispose() {
     if (this._unsubGridToggle) this._unsubGridToggle();
+    this.lighthouse.dispose();
     this.gridInteraction.dispose();
     this.streetProps.dispose();
     this.riverwalk.dispose();

@@ -38,6 +38,9 @@ export class AudioManager {
           this.soundscape.triggerThunder(0.4 + Math.random() * 0.5);
         }
       }),
+      this.state.events.on('fx:fireworkBurst', () => {
+        if (this.sfx) this.sfx.playFireworkBurst();
+      }),
       this.state.events.on('ui:toggleAmbientMute', (muted) => this.setAmbientMuted(muted)),
       this.state.events.on('ui:toggleSfxMute', (muted) => this.setSfxMuted(muted)),
     ];

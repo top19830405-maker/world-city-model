@@ -80,4 +80,40 @@ export class ProceduralSfxSynth {
       osc.stop(t + idx * 0.06 + 0.24);
     }
   }
+
+  playFireworkBurst() {
+    if (this.muted) return;
+    const t = this.ctx.currentTime;
+    // Deep sky pop thump
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, t);
+    osc.frequency.exponentialRampToValueAtTime(38, t + 0.22);
+    g.gain.setValueAtTime(0.24, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    osc.connect(g).connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.28);
+
+    // High-frequency crackle burst
+    const sr = this.ctx.sampleRate || 44100;
+    const len = Math.floor(sr * 0.35);
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sr * 0.12));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(1800, t);
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.18, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    noise.connect(hp).connect(ng).connect(this.masterGain);
+    noise.start(t);
+    noise.stop(t + 0.35);
+  }
 }

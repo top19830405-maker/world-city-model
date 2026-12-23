@@ -216,6 +216,9 @@ export class UIManager {
     this._screenshotBtn = this._makeBtn('截圖 (H)', () =>
       this.state.events.emit('ui:toggleScreenshotMode')
     );
+    this._fireworksBtn = this._makeBtn('煙火 (F)', () =>
+      this.state.events.emit('ui:launchFireworks')
+    );
 
     topRow.append(
       this._inspectBtn,
@@ -238,6 +241,7 @@ export class UIManager {
       this._importBtn,
       importInput,
       this._screenshotBtn,
+      this._fireworksBtn,
       this._makeDivider(),
       this._ambientMuteBtn,
       this._sfxMuteBtn
