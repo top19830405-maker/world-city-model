@@ -439,6 +439,70 @@ export class TerrainSystem {
     this.group.add(northWall, southWall);
     this._disposables.push(nsWallGeo);
 
+    // Day 1 polish: Contoured West & East strata cross-section walls conforming to the river channel
+    const N = this.state.gridSize;
+    const T = this.state.tileSize;
+    const ewSegs = N * 3;
+    for (const sideSign of [-1, 1]) {
+      const wx = sideSign * half;
+      const gx = wx / T + N * 0.5;
+      const center = getRiverCenterGz(gx, N);
+      const halfW = getRiverHalfWidth(gx, N);
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let iz = 0; iz <= ewSegs; iz++) {
+        const tz = iz / ewSegs;
+        const wz = -half + tz * span;
+        const gz = wz / T + N * 0.5;
+        const dist = Math.abs(gz - center);
+
+        let yTop = LAND_LEVEL;
+        if (dist < halfW - 0.15) {
+          const depthT = Math.min(1, (halfW - 0.15 - dist) / (halfW * 0.85));
+          const smooth = depthT * depthT * (3 - 2 * depthT);
+          yTop = WATER_LEVEL - 0.25 - smooth * 1.12;
+        } else if (dist < halfW + 0.18) {
+          const edgeT = (dist - (halfW - 0.15)) / 0.33;
+          yTop = THREE.MathUtils.lerp(WATER_LEVEL - 0.25, LAND_LEVEL, edgeT);
+        }
+
+        const vTop = Math.max(0, (yTop - baseTop) / sideHeight);
+        positions.push(wx, yTop, wz);
+        positions.push(wx, baseTop, wz);
+        uvs.push(tz * 6, vTop);
+        uvs.push(tz * 6, 0);
+      }
+
+      for (let iz = 0; iz < ewSegs; iz++) {
+        const top0 = iz * 2;
+        const bot0 = top0 + 1;
+        const top1 = top0 + 2;
+        const bot1 = top0 + 3;
+        if (sideSign < 0) {
+          indices.push(top0, bot0, top1);
+          indices.push(top1, bot0, bot1);
+        } else {
+          indices.push(top0, top1, bot0);
+          indices.push(top1, bot1, bot0);
+        }
+      }
+
+      const ewGeo = new THREE.BufferGeometry();
+      ewGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      ewGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      ewGeo.setIndex(indices);
+      ewGeo.computeVertexNormals();
+
+      const ewMesh = new THREE.Mesh(ewGeo, this._materials.strata);
+      ewMesh.name = sideSign < 0 ? 'WestStrataWall' : 'EastStrataWall';
+      ewMesh.receiveShadow = true;
+      this.group.add(ewMesh);
+      this._disposables.push(ewGeo);
+    }
+
     // Subtle dark architectural rim molding around outer bottom perimeter
     const rimGeo = new THREE.BoxGeometry(span + 0.9, 0.24, span + 0.9);
     const rimMesh = new THREE.Mesh(rimGeo, this._materials.bollardBody);
@@ -485,12 +549,13 @@ export class TerrainSystem {
 
         const dx = wx1 - wx0;
         const dz = z1 - z0;
-        const actualLen = Math.hypot(dx, dz) + 0.06;
+        const segHypot = Math.hypot(dx, dz) || 1;
+        const actualLen = segHypot + 0.06;
         const yaw = -Math.atan2(dz, dx);
 
         // Landward normal pointing away from the river onto the embankment promenade
-        const nx = (-dz / actualLen) * side;
-        const nz = (dx / actualLen) * side;
+        const nx = (-dz / segHypot) * side;
+        const nz = (dx / segHypot) * side;
 
         // 1. Lower stepped granite revetment ledge (just above/below waterline)
         dummy.position.set(wxMid - nx * 0.25, WATER_LEVEL - 0.08, zMid - nz * 0.25);
@@ -533,6 +598,15 @@ export class TerrainSystem {
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         postMatrices.push(dummy.matrix.clone());
+
+        // Closing end-post on eastern bank edge
+        if (i === sampleCount - 1) {
+          dummy.position.set(wx1 + nx * railOffset, 0.34, z1 + nz * railOffset);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          postMatrices.push(dummy.matrix.clone());
+        }
 
         // 6. Riverside architectural bollard lamps every 6 segments
         if (i % 6 === 3) {

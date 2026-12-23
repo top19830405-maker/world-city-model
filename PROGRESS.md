@@ -5,9 +5,62 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 1 / 15（48×48 多層次河岸地形、動態波紋河道、物理天空與阻尼 WASD 鏡頭完成）
-- **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`) + 原生 ES Modules JavaScript
-- **建置狀態**：`npm run build` 零錯誤通過（32 modules transformed，2.78s）
+- **當前進度**：Day 3 / 15（進階自動連接道路、跨河大橋、時序紅綠燈與街道微景觀完成）
+- **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
+- **建置驗證狀態**：
+  - 遠端沙盒無法連線 `registry.npmjs.org`（`EAI_AGAIN`）且無預裝 `node_modules/`，需於本機執行 `npm install && npm run build`。
+  - 已完成全面離線驗證：21 個 JS 檔 `node --check` 零語法錯誤、跨模組 ES `import`/`export` 0 缺漏、零外部圖片 URL、以及 Mock `three`／Canvas2D 端對端測試（涵蓋 16 種位元遮罩道路、跨河大橋橋墩與引道、`StreetPropsSystem` 紅綠燈時序切換、`HistoryStack` 批次 Undo/Redo 與 `dispose()` 零洩漏）。
+
+---
+
+## Day 3 完成紀錄（3 / 15）
+- **新增檔案**：
+  - `src/world/roadSystem.js`：4 向位元遮罩（N/E/S/W）自動拼接道路系統，涵蓋 `isolated`、`deadend`、`straight`、`corner`、`tee`、`cross` 6 種標準幾何＋旋轉，純 Canvas2D 繪製雙黃虛線、停止線、白斑馬線與暴雨積水粗糙度，並於未接鄰道路的邊緣自動以 `InstancedMesh` 生成花崗岩路緣石與隆起人行道磚帶。
+  - `src/world/bridges.js`：跨河道路自動生成多構件鋼構混凝土大橋（高架柏油橋面、混凝土板梁、雙工字鋼梁、人行護欄與雙層欄杆、深入河床的混凝土橋墩與承台、兩岸斜坡引道、夜間發光橋面路燈），全數採 `InstancedMesh` 批次渲染並連動晝夜／雨濕。
+  - `src/world/streetProps.js`：自動沿道路人行道配置 6 類 `InstancedMesh` 高細節街景道具——夜間發光懸臂路燈、具 14 秒相位同步（南北向／東西向綠→黃→紅交替）的紅綠燈、公車候車亭（含發光時刻表燈箱）、消防栓、分類垃圾桶與電線桿（含變壓器與絕緣礙子）。
+- **修改檔案**：
+  - `src/world/index.js`：整合 `RoadSystem`、`BridgeSystem`、`StreetPropsSystem`，確保初始示範道路與橋梁在首幀即正確生成。
+  - `src/world/gridInteraction.js`：新增「自動道路／跨河橋 (`road`)」工具（支援於河道水域拖曳自動建橋並顯示青色預覽游標），並將預設開局示範區升級為「東西向濱河大道＋南北向跨河大道＋6 跨跨河大橋＋4 柱紅綠燈十字路口＋4 棟 PBR 示範建築」。
+  - `src/core/state.js`、`src/ui/index.js`、`index.html`：預設工具設為 `road`、更新進度為 `Day 3 / 15`、於底部色票列顯示十字路口縮圖並於右側檢視卡即時辨識「跨河鋼構大橋」與自動拼接狀態。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 `InstancedMesh` 池**：道路 8 池（6 種路型＋路緣石＋人行道）、橋梁 5 池（橋面＋結構＋橋墩＋引道＋橋燈）、街景 11 池（路燈桿/燈罩、紅綠燈桿/紅/黃/綠燈泡、公車站體/燈箱、消防栓、垃圾桶、電線桿），合計僅約 **24 個固定 Draw Calls**。
+  - **預估場景總 Draw Calls**：約 **62～70 Draw Calls**，維持 60fps 極高餘裕。
+- **自我審查與即時修復**：
+  - 修正開局示範區東西向濱河大道範圍（`gx = 19..27`），避免東側河岸彎道處產生多餘的單格橋梁引道，確保開局即呈現乾淨的 6 跨跨河大橋＋2 座兩岸引道。
+
+---
+
+## Day 2 完成紀錄（2 / 15）
+- **新增檔案**：
+  - `src/textures/pbrFactory.js`：零外部圖片依賴的純 Canvas2D 無縫（Periodic fBM）程式化 PBR 貼圖產生器，涵蓋 6 大核心材質全通道（`map` / `roughnessMap` / `bumpMap` / `emissiveMap`）：
+    1. **柏油路面（`asphalt`）**：粗顆粒瀝青、輪胎磨痕、油漬（3×3 無縫跨邊）、柏油修補裂縫、雙黃虛線／白邊線與暴雨低粗糙度積水斑塊。
+    2. **人行道磚（`sidewalk`）**：交錯花崗岩地磚、倒角勾縫、微青苔石縫與具方向性的導盲黃磚條。
+    3. **紅磚砌牆（`brick`）**：窯燒赤陶色階、熟料深磚、石灰凹縫、微白華雨水垂漬與凹凸手工磚面。
+    4. **清水水泥（`concrete`）**：安藤風清水模分縫板、對稱拉桿圓孔與垂漬、模板木紋微痕及礦物斑駁質感。
+    5. **玻璃帷幕（`curtainGlass`）**：陽極鋁龍骨、金屬腰帶層間板、低粗糙度天光反射玻璃與夜間冷暖錯峰辦公燈火 `emissiveMap`。
+    6. **夜間錯峰窗格（`nightWindows`）**：住宅／商住混用石材外牆、凸窗台、百葉簾／窗簾剪影與多色溫錯峰點燈 `emissiveMap`（暖鎢絲、琥珀、冷白螢光、微藍螢幕光）。
+  - `src/core/history.js`：支援上限 100 步與「單次拖曳合併為單一交易」的 `HistoryStack` Undo/Redo 命令堆疊（`beginBatch` / `recordInBatch` / `commitBatch` / `cancelBatch`）。
+  - `src/world/gridInteraction.js`：
+    - 滑鼠精準平面 Raycasting 48×48 網格定位（複用暫存物件、零每幀配置）。
+    - 多構件發光全像預覽游標（底板、4 組 L 型轉角框、阻尼旋轉方向箭頭、動態高度線框與垂直角柱，依陸地綠／河堤黃／河道紅／取代藍／拆除紅動態變色）。
+    - 按住左鍵拖曳採用 Bresenham 直線插值連續鋪設／拆除，快速滑動絕不漏格；建造與拆除模式下自動切換左鍵給編輯操作並保留右鍵平移／滾輪縮放／Q-E 旋轉。
+    - `R` / `Shift+R` 90° 旋轉、點擊既有格可原地轉向或替換、`Ctrl+Z` / `Ctrl+Y`（`Ctrl+Shift+Z`）多步復原與重做，並監聽 `pointercancel` 與 `blur` 防止拖曳卡死。
+    - 內建 6 款具 **11～14 個建築幾何構件**的 PBR 樣品建築模組，透過 `mergeGeometries` 合併為 Hero PBR／Trim／Emissive 三層並全數以 `InstancedMesh` 池（每類上限 512 實例、O(1) swap-remove 回收）渲染，北岸預設載入可自由編輯／拆除的 12 格河濱 PBR 展示區。
+- **修改檔案**：
+  - `src/textures/index.js`：擴充 `TextureFactory`，新增 `getPBRSet()`、`getPBRMaterial()`、`preloadCorePBR()`、`getThumbnail()`、`updateEnvironment()` 與安全無重複 `dispose()`。
+  - `src/core/state.js`：整合 `HistoryStack`、`isInBounds` / `getTile` / `canBuildAt` / `setTileContent` / `clearTileContent` / `setActiveTool` / `rotateBuild`、`nightFactor` 與天氣狀態持久化，並擴充 `serialize()` / `deserialize()` 向前相容地塊讀寫。
+  - `src/world/index.js`：掛載 `GridInteractionSystem` 並串接更新與資源釋放。
+  - `src/ui/index.js`、`src/style.css`、`index.html`、`src/main.js`：升級為 Glassmorphism Day 2 介面（`進度 Day 2 / 15`、檢視/建造/拆除切換、6 張即時 Canvas2D PBR 縮圖色票按鈕、旋轉/復原/重做/格線/展示區/清空按鈕、右側地塊 PBR 通道檢視卡與輕量級「晝夜時間滑桿 + 表面濕度滑桿」即時驗證預覽）。
+- **順手修復 Day 1 視覺小瑕疵（`src/world/terrain.js`）**：
+  - 新增貼合河床深淺曲線的東西側地層剖面外牆（`WestStrataWall`、`EastStrataWall`），徹底封閉 48×48 島盤兩側河道切口下方的空隙。
+  - 修正河堤分段法向量正規化除數（改用未加寬度餘量的 `segHypot`），並補齊東側盡頭缺失的護欄收尾立柱。
+- **預估幾何複雜度與效能狀態**：
+  - **新增幾何與實例**：18 個 `InstancedMesh` 池（6 種模組 × 3 材質層，無論鋪設 12 格或 500 格皆維持固定 18 Draw Calls）；東西地層剖面外牆新增 2 Draw Calls（~576 Tris）；20 張 512×512 程式化 Canvas2D 貼圖全數快取共用。
+  - **預估場景總 Draw Calls**：閒置展示區約 **38～42 Draw Calls**（游標懸浮時 +~14 Draw Calls，總量仍遠低於 `< 150` 中度城市與 `≤ 250` 旗艦都會上限），效能極佳。
+- **自我審查與修正紀錄**：
+  - 修正 `pbr_brick` 店面玻璃與窗框 Z-fighting、`pbr_concrete` 凹槽落地窗與側翼重疊及 LED 燈帶嵌牆問題、`pbr_glass` 頂冠光暈帶與女兒牆重疊 Z-fighting。
+  - 將 `buildAsphaltPBR` 油漬改為 3×3 週期平鋪，確保相鄰柏油路面 100% 無接縫。
+  - 將展示區前排調整為 4 格無縫花崗岩人行道＋4 格東西向柏油大道，並同步微調上午太陽仰角與方位以強化建築斜影層次。
 
 ---
 
@@ -18,35 +71,28 @@
   - `src/core/cameraController.js`：結合阻尼慣性平移（WASD／方向鍵、Shift 加速、高度自適應移動速度、世界邊界限制）與 Q/E 環繞旋轉，零每幀物件配置。
   - `src/ui/perfMonitor.js`：右上角即時 FPS／Draw Calls／三角形數（Tris）效能監控，依 `QUALITY_STANDARDS.md` 閾值顯示綠／黃／紅健康狀態色標。
 - **修改檔案**：
-  - `src/world/index.js`：移除 Day 0 暫時性參考格線，掛載 `TerrainSystem` 與 `RiverSystem` 並串接格線顯示切換事件。
-  - `src/core/engine.js`：整合 `CameraController`、同步物理 `Sky` 太陽方位與方向光陰影（`setSunAngles()`）、設定 `renderer.info.autoReset = false` 以精準統計完整幀 Draw Calls。
-  - `src/ui/index.js`、`src/style.css`、`index.html`：掛載 `PerfMonitor`、更新進度為 `Day 1 / 15`、新增底部「格線顯示 (G)」按鈕與操作提示。
-- **預估幾何複雜度與效能狀態**：
-  - **主要網格與實例**：1 個 144×144 地形網格（~41.5k Tris）、1 個 120×20 動態河道網格（~4.8k Tris）、9 組 `InstancedMesh`（合計 > 900 個石砌河堤、壓頂、護欄、柱燈與礁石實例僅佔 9 Draw Calls）。
-  - **場景總 Draw Calls**：約 **16～22 Draw Calls**（遠低於 Day 1 驗收標準 `< 40`），維持 60fps 餘裕極高。
-- **自我審查與即時修復**：
-  - 修正地層底座高度，使其嚴格位於最深河床（`y = -1.92`）之下，避免底座方塊穿透河道水面。
-  - 修正河堤曲線向外法向量方向，確保下層階梯護岸朝河側退縮、壓頂石／護欄／柱燈精準落於陸側河濱步道。
-  - 預先配置 `RiverSystem` 夜間色彩快取，避免晝夜更新時產生暫時物件配置。
+  - `src/world/index.js`、`src/core/engine.js`、`src/ui/index.js`、`src/style.css`、`index.html`
+- **預估幾何複雜度與效能狀態**：約 16～22 Draw Calls（初始 `< 40`）。
+- **自我審查與即時修復**：修正地層底座高度、河堤法向量方向及快取 `RiverSystem` 夜間色彩物件。
 
 ---
 
-## 系統模組清單（Day 1 更新）
+## 系統模組清單（Day 2 更新）
 | 模組目錄 | 職責說明 | 主要檔案 |
 | :--- | :--- | :--- |
 | 入口與樣式 | HTML 掛載點、主啟動器與 Glassmorphism 基礎樣式 | `index.html`、`src/main.js`、`src/style.css` |
-| `src/core/` | 場景、相機、WASD 阻尼控制、Sky、Bloom 後處理、EventBus 與狀態註冊表 | `engine.js`、`cameraController.js`、`state.js`、`eventBus.js` |
-| `src/textures/` | 純 Canvas2D 程式化 PBR 貼圖與材質快取工廠 | `index.js` |
-| `src/world/` | 48×48 河岸地形、動態波紋河道、自動道路、高架軌道與街景管理 | `index.js`、`terrain.js`、`river.js` |
+| `src/core/` | 場景、相機、WASD 阻尼控制、Sky、Bloom 後處理、Undo/Redo、EventBus 與狀態註冊表 | `engine.js`、`cameraController.js`、`history.js`、`state.js`、`eventBus.js` |
+| `src/textures/` | 純 Canvas2D 程式化 PBR 貼圖與材質快取工廠 | `index.js`、`pbrFactory.js` |
+| `src/world/` | 48×48 河岸地形、動態波紋河道、互動建造編輯核心與 PBR 展示區 | `index.js`、`terrain.js`、`river.js`、`gridInteraction.js` |
 | `src/buildings/` | 住宅、商辦、立體霓虹招牌、工業與 5 座地標生成器 | `index.js` |
 | `src/agents/` | InstancedMesh 智慧車輛、紅綠燈、行人、飛鳥、渡輪與列車 | `index.js` |
 | `src/weather/` | 24 小時晝夜循環與 5 種極端動態天候引擎 | `index.js` |
 | `src/audio/` | 純 Web Audio API 合成環境音景與互動音效 | `index.js` |
-| `src/ui/` | Glassmorphism HUD、FPS／Draw Call 監控、資訊卡與熱力圖 | `index.js`、`perfMonitor.js` |
+| `src/ui/` | Glassmorphism HUD、FPS／Draw Call 監控、PBR 色票列與檢視/預覽面板 | `index.js`、`perfMonitor.js` |
 
 ---
 
 ## 後續開發備忘
-1. **Day 2 啟動注意**：`src/world/terrain.js` 已將 48×48 網格分類寫入 `state.grid[gz][gx]`（`terrain: 'water' | 'embankment' | 'land'` 與 `buildable` 標記），Day 2 滑鼠 Raycasting 格線預覽可直接讀取此狀態區分可建／不可建區域。
-2. **視覺連動規範**：自 Day 3 路燈與 Day 4 住宅起，所有發光與受潮物件務必呼叫 `state.registerDayNightReceiver()` 與 `state.registerWeatherReceiver()`。
-3. **每日驗證紀律**：每次完成單一 Day 後務必執行 `npm run build` 確認零錯誤，並保留變更等待人工驗收，切勿自動 `git push`。
+1. **Day 3 啟動注意**：`src/world/roadSystem.js` 可直接沿用 `TextureFactory.getPBRMaterial('asphalt')`、`getPBRMaterial('sidewalk')`、`GridInteractionSystem` 的左鍵拖曳與 `HistoryStack` 批次 Undo/Redo 介面，並串接 `state.grid[gz][gx].content`（自動位元遮罩拼接與跨河大橋）。
+2. **本機建置確認**：請在使用者本機端執行一次 `npm install && npm run build` 確認 Vite 打包綠燈（遠端沙盒無法連線 npm registry）。
+3. **每日驗證紀律**：每次完成單一 Day 後務必保留變更等待人工驗收，切勿自動 `git push`。

@@ -1,47 +1,500 @@
+import * as THREE from 'three';
 import { PerfMonitor } from './perfMonitor.js';
+import { PBR_MATERIAL_SPECS } from '../textures/index.js';
+import { PBR_PALETTE_ITEMS, PBR_PALETTE_MAP } from '../world/gridInteraction.js';
+import { TOOL_TYPES, WEATHER_TYPES } from '../core/state.js';
+
+const TERRAIN_LABELS = {
+  land: '可建陸地',
+  embankment: '河堤步道（可建）',
+  water: '河道水面（禁建）',
+};
 
 /**
- * Glassmorphism HUD & UI Controller (Days 1, 12, 15).
- * Manages performance telemetry, grid toggle, build toolbar, inspector cards,
- * land-value/power heatmap toggles, and camera mode switches.
+ * Glassmorphism HUD & UI Controller (Days 1, 2, 12, 15).
+ * Day 2 adds interactive Inspect/Build/Demolish modes, 6 live Canvas2D PBR swatch
+ * thumbnails, Rotation (R), Undo/Redo indicators, Tile Inspector, and lightweight
+ * Day/Night + Wetness preview controls to verify PBR channels immediately.
  */
 export class UIManager {
-  constructor(engine, state) {
+  constructor(engine, state, textures) {
     this.engine = engine;
     this.state = state;
+    this.textures = textures;
 
     this._statsEl = document.getElementById('hud-stats');
     this._toolbarEl = document.getElementById('hud-toolbar');
+    this._inspectorEl = document.getElementById('hud-inspector');
     this._gridVisible = true;
+    this._unsubs = [];
+
+    // Scratch colors for zero-alloc Day 2 environment preview slider
+    this._dayBg = new THREE.Color(0x9bc4e8);
+    this._sunsetBg = new THREE.Color(0xd97b54);
+    this._nightBg = new THREE.Color(0x0b1224);
+    this._dayFog = new THREE.Color(0xb8d4ec);
+    this._sunsetFog = new THREE.Color(0xc78169);
+    this._nightFog = new THREE.Color(0x0d1528);
+    this._daySun = new THREE.Color(0xfff5e4);
+    this._sunsetSun = new THREE.Color(0xff9b54);
+    this._nightSun = new THREE.Color(0x8cb0e8);
+    this._tmpBg = new THREE.Color();
+    this._tmpFog = new THREE.Color();
+    this._tmpSun = new THREE.Color();
+    this._tmpSky = new THREE.Color();
 
     this.perfMonitor = new PerfMonitor(state, this._statsEl);
-    this._renderDay1Toolbar();
+    this._renderToolbar();
+    this._renderInspector();
+    this._bindEvents();
 
+    // Sync initial time-of-day preview visuals cleanly
+    this._applyTimePreview(this.state.timeOfDay);
+  }
+
+  _bindEvents() {
     this._onKeyDown = (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-      if (e.code === 'KeyG') {
+      if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey) {
         this._toggleGrid();
       }
     };
     window.addEventListener('keydown', this._onKeyDown);
+
+    this._unsubs.push(
+      this.state.events.on('ui:toolChanged', () => {
+        this._syncToolbarStates();
+        this._updateInspectorTile();
+      }),
+      this.state.events.on('ui:rotationChanged', () => {
+        this._syncToolbarStates();
+        this._updateInspectorTile();
+      }),
+      this.state.events.on('history:changed', (summary) => {
+        this._syncHistoryButtons(summary);
+      }),
+      this.state.events.on('grid:hoverChanged', () => {
+        this._updateInspectorTile();
+      }),
+      this.state.events.on('grid:selectionChanged', () => {
+        this._updateInspectorTile();
+      }),
+      this.state.events.on('grid:tileChanged', () => {
+        this._updateInspectorTile();
+      })
+    );
   }
 
-  _renderDay1Toolbar() {
+  _renderToolbar() {
     if (!this._toolbarEl) return;
     this._toolbarEl.innerHTML = '';
 
-    this._gridBtn = document.createElement('button');
-    this._gridBtn.type = 'button';
-    this._gridBtn.className = 'hud-btn active';
-    this._gridBtn.textContent = '格線顯示 (G)';
-    this._gridBtn.addEventListener('click', () => this._toggleGrid());
+    // Row 1: Interaction modes & editing actions
+    const topRow = document.createElement('div');
+    topRow.className = 'toolbar-row';
 
-    const hint = document.createElement('span');
-    hint.className = 'toolbar-placeholder';
-    hint.textContent = 'WASD / 方向鍵平移 · Shift 加速 · Q/E 旋轉 · 滑鼠左鍵旋轉 / 右鍵平移 / 滾輪縮放';
+    this._inspectBtn = this._makeBtn('檢視 (V)', () => this.state.setActiveTool(TOOL_TYPES.INSPECT));
+    this._buildBtn = this._makeBtn('建造 (B)', () =>
+      this.state.setActiveTool(TOOL_TYPES.BUILD, this.state.activePaletteItem)
+    );
+    this._demolishBtn = this._makeBtn('拆除 (X)', () => this.state.setActiveTool(TOOL_TYPES.DEMOLISH));
+    this._demolishBtn.classList.add('danger');
 
-    this._toolbarEl.appendChild(this._gridBtn);
-    this._toolbarEl.appendChild(hint);
+    this._rotBtn = this._makeBtn('旋轉 0° (R)', () => this.state.rotateBuild(1));
+    this._undoBtn = this._makeBtn('復原 (Ctrl+Z)', () => this.state.history.undo());
+    this._redoBtn = this._makeBtn('重做 (Ctrl+Y)', () => this.state.history.redo());
+
+    this._gridBtn = this._makeBtn('格線 (G)', () => this._toggleGrid());
+    this._gridBtn.classList.add('active');
+
+    this._showcaseBtn = this._makeBtn('展示區 (P)', () => this.state.events.emit('ui:loadShowcase'));
+    this._clearBtn = this._makeBtn('清空', () => this.state.events.emit('ui:clearAllTiles'));
+
+    topRow.append(
+      this._inspectBtn,
+      this._buildBtn,
+      this._demolishBtn,
+      this._makeDivider(),
+      this._rotBtn,
+      this._undoBtn,
+      this._redoBtn,
+      this._makeDivider(),
+      this._gridBtn,
+      this._showcaseBtn,
+      this._clearBtn
+    );
+
+    // Row 2: 6 live procedural PBR swatch buttons
+    const swatchRow = document.createElement('div');
+    swatchRow.className = 'swatch-row';
+    this._swatchBtns = new Map();
+
+    for (const item of PBR_PALETTE_ITEMS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn';
+      btn.title = item.description;
+
+      const thumb = document.createElement('img');
+      thumb.className = 'swatch-thumb';
+      thumb.alt = item.label;
+      if (this.textures) {
+        if (item.isRoadSystem) {
+          const crossTex = this.textures._textureCache.get('road_tile_cross_map');
+          thumb.src = crossTex
+            ? this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 52)
+            : this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 52);
+          if (crossTex && crossTex.image && typeof crossTex.image.toDataURL === 'function') {
+            thumb.src = crossTex.image.toDataURL('image/png');
+          }
+        } else {
+          thumb.src = this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 52);
+        }
+      }
+
+      const meta = document.createElement('span');
+      meta.className = 'swatch-meta';
+      const title = document.createElement('span');
+      title.textContent = item.shortLabel;
+      const parts = document.createElement('span');
+      parts.className = 'swatch-parts';
+      const spec = PBR_MATERIAL_SPECS[item.pbrKey];
+      parts.textContent = item.isRoadSystem
+        ? '4向拼接·跨河橋'
+        : `${item.partsCount}構件${spec && spec.hasEmissive ? '·夜景發光' : ''}`;
+      meta.append(title, parts);
+
+      btn.append(thumb, meta);
+      btn.addEventListener('click', () => {
+        this.state.setActiveTool(TOOL_TYPES.BUILD, item.id);
+      });
+      this._swatchBtns.set(item.id, btn);
+      swatchRow.appendChild(btn);
+    }
+
+    this._hintEl = document.createElement('span');
+    this._hintEl.className = 'toolbar-placeholder';
+
+    this._toolbarEl.append(topRow, swatchRow, this._hintEl);
+    this._syncToolbarStates();
+    this._syncHistoryButtons(this.state.history.getSummary());
+  }
+
+  _renderInspector() {
+    if (!this._inspectorEl) return;
+    this._inspectorEl.innerHTML = '';
+
+    // Section 1: Tile & PBR channel inspection
+    const tileSec = document.createElement('div');
+    tileSec.className = 'inspector-section';
+    const tileTitle = document.createElement('div');
+    tileTitle.className = 'inspector-title';
+    tileTitle.textContent = '格線與 PBR 材質檢視';
+
+    this._tileCoordsEl = this._makeInfoRow(tileSec, '座標 / 地形', '--');
+    this._tileObjEl = this._makeInfoRow(tileSec, '物件', '空地');
+    this._tileRotEl = this._makeInfoRow(tileSec, '朝向 / 構件', '--');
+
+    this._tileDescEl = document.createElement('div');
+    this._tileDescEl.className = 'inspector-desc';
+    this._tileChannelsEl = document.createElement('div');
+    this._tileChannelsEl.className = 'channel-badges';
+
+    tileSec.prepend(tileTitle);
+    tileSec.append(this._tileDescEl, this._tileChannelsEl);
+
+    const divider = document.createElement('div');
+    divider.className = 'inspector-divider';
+
+    // Section 2: Lightweight Day/Night & Wetness PBR Verification Preview
+    const envSec = document.createElement('div');
+    envSec.className = 'inspector-section';
+    const envTitle = document.createElement('div');
+    envTitle.className = 'inspector-title';
+    envTitle.textContent = 'PBR 晝夜 / 雨濕預覽';
+
+    // Time slider
+    const timeRow = document.createElement('div');
+    timeRow.className = 'inspector-row';
+    const timeLbl = document.createElement('span');
+    timeLbl.className = 'inspector-label';
+    timeLbl.textContent = '時間（驗證夜間窗燈）';
+    this._timeValEl = document.createElement('span');
+    this._timeValEl.className = 'inspector-value';
+    timeRow.append(timeLbl, this._timeValEl);
+
+    this._timeSlider = document.createElement('input');
+    this._timeSlider.type = 'range';
+    this._timeSlider.min = '0';
+    this._timeSlider.max = '24';
+    this._timeSlider.step = '0.25';
+    this._timeSlider.value = String(this.state.timeOfDay);
+    this._timeSlider.className = 'preview-slider';
+    this._timeSlider.addEventListener('input', () => {
+      this._applyTimePreview(parseFloat(this._timeSlider.value));
+    });
+
+    const timeChips = document.createElement('div');
+    timeChips.className = 'chip-row';
+    const presets = [
+      { label: '正午', h: 12.0 },
+      { label: '黃昏', h: 18.25 },
+      { label: '深夜', h: 22.5 },
+    ];
+    for (const p of presets) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip-btn';
+      chip.textContent = p.label;
+      chip.addEventListener('click', () => {
+        this._timeSlider.value = String(p.h);
+        this._applyTimePreview(p.h);
+      });
+      timeChips.appendChild(chip);
+    }
+
+    // Wetness slider
+    const wetRow = document.createElement('div');
+    wetRow.className = 'inspector-row';
+    const wetLbl = document.createElement('span');
+    wetLbl.className = 'inspector-label';
+    wetLbl.textContent = '表面濕度（暴雨反光）';
+    this._wetValEl = document.createElement('span');
+    this._wetValEl.className = 'inspector-value';
+    wetRow.append(wetLbl, this._wetValEl);
+
+    this._wetSlider = document.createElement('input');
+    this._wetSlider.type = 'range';
+    this._wetSlider.min = '0';
+    this._wetSlider.max = '1';
+    this._wetSlider.step = '0.05';
+    this._wetSlider.value = String(this.state.wetness);
+    this._wetSlider.className = 'preview-slider';
+    this._wetSlider.addEventListener('input', () => {
+      this._applyWetnessPreview(parseFloat(this._wetSlider.value));
+    });
+
+    const wetChips = document.createElement('div');
+    wetChips.className = 'chip-row';
+    const wetPresets = [
+      { label: '乾燥', w: 0 },
+      { label: '微濕', w: 0.45 },
+      { label: '暴雨積水', w: 1.0 },
+    ];
+    for (const p of wetPresets) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip-btn';
+      chip.textContent = p.label;
+      chip.addEventListener('click', () => {
+        this._wetSlider.value = String(p.w);
+        this._applyWetnessPreview(p.w);
+      });
+      wetChips.appendChild(chip);
+    }
+
+    envSec.append(envTitle, timeRow, this._timeSlider, timeChips, wetRow, this._wetSlider, wetChips);
+
+    this._inspectorEl.append(tileSec, divider, envSec);
+    this._updateInspectorTile();
+    this._wetValEl.textContent = `${Math.round(this.state.wetness * 100)}%`;
+  }
+
+  _applyTimePreview(hour) {
+    const h = ((hour % 24) + 24) % 24;
+    const hh = Math.floor(h);
+    const mm = Math.round((h - hh) * 60) % 60;
+    if (this._timeValEl) {
+      this._timeValEl.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+
+    // Smooth solar elevation & diagonal azimuth sweep for rich architectural shadows
+    const phase = ((h - 6) / 12) * Math.PI;
+    const sunSin = Math.sin(phase);
+    const elevationDeg = THREE.MathUtils.clamp(sunSin * 44, -18, 44);
+    const azimuthDeg = 112 + (h / 24) * 140;
+    const nightFactor = THREE.MathUtils.smoothstep(-sunSin, -0.18, 0.35);
+    const duskFactor = Math.exp(-Math.pow((Math.abs(sunSin) - 0.08) / 0.22, 2)) * (1 - nightFactor * 0.55);
+
+    this.engine.setSunAngles(Math.max(elevationDeg, 4), azimuthDeg);
+
+    // Blend sky / fog / sun light colors smoothly
+    this._tmpBg.copy(this._dayBg).lerp(this._sunsetBg, duskFactor * 0.72).lerp(this._nightBg, nightFactor);
+    this._tmpFog.copy(this._dayFog).lerp(this._sunsetFog, duskFactor * 0.75).lerp(this._nightFog, nightFactor);
+    this._tmpSun.copy(this._daySun).lerp(this._sunsetSun, duskFactor * 0.85).lerp(this._nightSun, nightFactor);
+    this._tmpSky.copy(this._tmpBg);
+
+    this.engine.scene.background.copy(this._tmpBg);
+    this.engine.scene.fog.color.copy(this._tmpFog);
+    this.engine.scene.fog.density = THREE.MathUtils.lerp(0.0026, 0.0044, nightFactor);
+    this.engine.sunLight.color.copy(this._tmpSun);
+    this.engine.sunLight.intensity = THREE.MathUtils.lerp(2.05, 0.38, nightFactor);
+    this.engine.ambientLight.intensity = THREE.MathUtils.lerp(0.72, 0.26, nightFactor);
+
+    // Adjust physical Sky dome turbidity & toggle cleanly at deep night
+    const uniforms = this.engine.sky.material.uniforms;
+    uniforms.turbidity.value = THREE.MathUtils.lerp(3.8, 10.5, duskFactor);
+    uniforms.rayleigh.value = THREE.MathUtils.lerp(1.65, 3.2, duskFactor) * (1 - nightFactor * 0.88);
+    uniforms.mieCoefficient.value = THREE.MathUtils.lerp(0.0045, 0.015, duskFactor);
+    this.engine.sky.visible = nightFactor < 0.86;
+
+    // Gentle Bloom boost at night so staggered windows & bollards glow cinematically
+    this.engine.bloomPass.strength = THREE.MathUtils.lerp(0.24, 0.58, nightFactor);
+
+    this.state.notifyDayNight({
+      timeOfDay: h,
+      nightFactor,
+      sunElevation: elevationDeg,
+      sunColor: this._tmpSun,
+      skyColor: this._tmpSky,
+    });
+  }
+
+  _applyWetnessPreview(wetness) {
+    const w = THREE.MathUtils.clamp(wetness, 0, 1);
+    if (this._wetValEl) {
+      this._wetValEl.textContent = `${Math.round(w * 100)}%`;
+    }
+    const weather = w >= 0.7 ? WEATHER_TYPES.STORM : w >= 0.25 ? WEATHER_TYPES.OVERCAST : WEATHER_TYPES.CLEAR;
+    this.state.notifyWeather({
+      weather,
+      wetness: w,
+      rainIntensity: w >= 0.7 ? 0.92 : w * 0.35,
+      windStrength: 0.25 + w * 0.65,
+    });
+  }
+
+  _updateInspectorTile() {
+    if (!this._tileCoordsEl) return;
+    const focus = this.state.hoveredTile || this.state.selectedTile;
+    const activeItem = PBR_PALETTE_MAP[this.state.activePaletteItem];
+
+    if (!focus) {
+      this._tileCoordsEl.textContent = '移動滑鼠至棋盤';
+      this._tileObjEl.textContent =
+        this.state.activeTool === TOOL_TYPES.BUILD && activeItem ? `預備：${activeItem.label}` : '未選取';
+      this._tileRotEl.textContent = `${this.state.buildRotation * 90}°`;
+      const showSpec =
+        this.state.activeTool === TOOL_TYPES.BUILD && activeItem
+          ? PBR_MATERIAL_SPECS[activeItem.pbrKey]
+          : null;
+      this._tileDescEl.textContent = showSpec ? showSpec.description : '支援滑鼠拖曳連續鋪設、R 鍵旋轉與 Ctrl+Z/Y 復原重做。';
+      this._renderChannelBadges(showSpec);
+      return;
+    }
+
+    const tile = this.state.getTile(focus.gx, focus.gz);
+    if (!tile) return;
+
+    this._tileCoordsEl.textContent = `(${focus.gx}, ${focus.gz}) · ${TERRAIN_LABELS[tile.terrain] || tile.terrain}`;
+
+    if (tile.content && PBR_PALETTE_MAP[tile.content.type]) {
+      const mod = PBR_PALETTE_MAP[tile.content.type];
+      const spec = PBR_MATERIAL_SPECS[mod.pbrKey];
+      const isBridge = mod.isRoadSystem && tile.terrain === 'water';
+      this._tileObjEl.textContent = isBridge ? '跨河鋼構大橋' : mod.label;
+      this._tileRotEl.textContent = mod.isRoadSystem
+        ? `自動拼接 / ${isBridge ? '橋墩+護欄+路燈' : '人行道+街景'}`
+        : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
+      this._tileDescEl.textContent = mod.description;
+      this._renderChannelBadges(spec);
+    } else {
+      this._tileObjEl.textContent = '空地';
+      this._tileRotEl.textContent = `游標 ${this.state.buildRotation * 90}°`;
+      const spec =
+        this.state.activeTool === TOOL_TYPES.BUILD && activeItem
+          ? PBR_MATERIAL_SPECS[activeItem.pbrKey]
+          : null;
+      this._tileDescEl.textContent = tile.buildable
+        ? spec
+          ? `準備鋪設：${activeItem.description}`
+          : '可建造區塊：點選下方材質或「道路/橋梁」即可拖曳鋪設。'
+        : activeItem && activeItem.allowWater && this.state.activeTool === TOOL_TYPES.BUILD
+          ? '河道水域：使用「道路/橋梁」拖曳跨越河面將自動生成跨河大橋！'
+          : '此格為河道水域，請切換「道路/橋梁」跨河建橋。';
+      this._renderChannelBadges(spec);
+    }
+  }
+
+  _renderChannelBadges(spec) {
+    if (!this._tileChannelsEl) return;
+    this._tileChannelsEl.innerHTML = '';
+    if (!spec) return;
+    for (const ch of spec.channels) {
+      const b = document.createElement('span');
+      b.className = `channel-badge${ch === 'emissiveMap' ? ' emissive' : ''}`;
+      b.textContent = ch;
+      this._tileChannelsEl.appendChild(b);
+    }
+  }
+
+  _syncToolbarStates() {
+    const tool = this.state.activeTool;
+    if (this._inspectBtn) this._inspectBtn.classList.toggle('active', tool === TOOL_TYPES.INSPECT);
+    if (this._buildBtn) this._buildBtn.classList.toggle('active', tool === TOOL_TYPES.BUILD);
+    if (this._demolishBtn) this._demolishBtn.classList.toggle('active', tool === TOOL_TYPES.DEMOLISH);
+    if (this._rotBtn) this._rotBtn.textContent = `旋轉 ${this.state.buildRotation * 90}° (R)`;
+
+    if (this._swatchBtns) {
+      for (const [id, btn] of this._swatchBtns.entries()) {
+        btn.classList.toggle('active', tool === TOOL_TYPES.BUILD && this.state.activePaletteItem === id);
+      }
+    }
+
+    if (this._hintEl) {
+      if (tool === TOOL_TYPES.BUILD) {
+        this._hintEl.textContent =
+          '建造模式：左鍵按住拖曳連續鋪設 · 右鍵平移 · 滾輪縮放 · Q/E 轉視角 · R 轉物件 · Ctrl+Z/Y 復原重做';
+      } else if (tool === TOOL_TYPES.DEMOLISH) {
+        this._hintEl.textContent =
+          '拆除模式：左鍵按住拖曳連續拆除 · 右鍵平移 · 滾輪縮放 · Esc 返回檢視 · Ctrl+Z 立即還原';
+      } else {
+        this._hintEl.textContent =
+          '檢視模式：WASD 平移 · Shift 加速 · 左鍵旋轉 / 右鍵平移 / 滾輪縮放 · 點選下方 PBR 材質開始鋪設';
+      }
+    }
+  }
+
+  _syncHistoryButtons(summary) {
+    if (this._undoBtn) {
+      this._undoBtn.disabled = !summary.canUndo;
+      this._undoBtn.textContent = summary.undoCount > 0 ? `復原 (${summary.undoCount})` : '復原';
+      this._undoBtn.title = summary.lastUndoLabel ? `復原：${summary.lastUndoLabel}` : '無可復原步驟';
+    }
+    if (this._redoBtn) {
+      this._redoBtn.disabled = !summary.canRedo;
+      this._redoBtn.textContent = summary.redoCount > 0 ? `重做 (${summary.redoCount})` : '重做';
+      this._redoBtn.title = summary.lastRedoLabel ? `重做：${summary.lastRedoLabel}` : '無可重做步驟';
+    }
+  }
+
+  _makeBtn(label, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hud-btn';
+    btn.textContent = label;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  _makeDivider() {
+    const d = document.createElement('span');
+    d.className = 'toolbar-divider';
+    return d;
+  }
+
+  _makeInfoRow(parent, label, initialValue) {
+    const row = document.createElement('div');
+    row.className = 'inspector-row';
+    const lbl = document.createElement('span');
+    lbl.className = 'inspector-label';
+    lbl.textContent = label;
+    const val = document.createElement('span');
+    val.className = 'inspector-value';
+    val.textContent = initialValue;
+    row.append(lbl, val);
+    parent.appendChild(row);
+    return val;
   }
 
   _toggleGrid() {
@@ -54,6 +507,10 @@ export class UIManager {
 
   dispose() {
     window.removeEventListener('keydown', this._onKeyDown);
+    for (const unsub of this._unsubs) {
+      if (typeof unsub === 'function') unsub();
+    }
+    this._unsubs.length = 0;
     if (this.perfMonitor) {
       this.perfMonitor.dispose();
     }

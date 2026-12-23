@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { TerrainSystem } from './terrain.js';
 import { RiverSystem } from './river.js';
+import { RoadSystem } from './roadSystem.js';
+import { BridgeSystem } from './bridges.js';
+import { StreetPropsSystem } from './streetProps.js';
+import { GridInteractionSystem } from './gridInteraction.js';
 
 /**
  * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
- * auto-connecting roads (Day 3), elevated transit tracks (Day 6), and street props.
+ * auto-connecting bitmask roads, cross-river bridges, InstancedMesh street props,
+ * and interactive grid placement / Undo-Redo.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -18,9 +23,22 @@ export class WorldManager {
 
     this.terrain = new TerrainSystem(state, textures);
     this.river = new RiverSystem(state, textures, engine);
+    this.roads = new RoadSystem(engine, state, textures);
+    this.bridges = new BridgeSystem(engine, state, textures);
+    this.streetProps = new StreetPropsSystem(engine, state);
+    this.gridInteraction = new GridInteractionSystem(engine, state, textures);
 
     this.root.add(this.terrain.group);
     this.root.add(this.river.group);
+    this.root.add(this.roads.group);
+    this.root.add(this.bridges.group);
+    this.root.add(this.streetProps.group);
+    this.root.add(this.gridInteraction.group);
+
+    // Ensure initial seeded showcase roads, bridges & street props render immediately
+    this.roads.rebuild();
+    this.bridges.rebuild();
+    this.streetProps.rebuild();
 
     this._unsubGridToggle = this.state.events.on('ui:toggleGrid', (visible) => {
       this.terrain.setGridVisible(visible);
@@ -29,10 +47,16 @@ export class WorldManager {
 
   update(delta, elapsed) {
     this.river.update(delta, elapsed);
+    this.streetProps.update(delta, elapsed);
+    this.gridInteraction.update(delta, elapsed);
   }
 
   dispose() {
     if (this._unsubGridToggle) this._unsubGridToggle();
+    this.gridInteraction.dispose();
+    this.streetProps.dispose();
+    this.bridges.dispose();
+    this.roads.dispose();
     this.terrain.dispose();
     this.river.dispose();
     this.engine.scene.remove(this.root);

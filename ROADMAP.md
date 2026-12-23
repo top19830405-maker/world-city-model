@@ -4,19 +4,19 @@
 
 ---
 
-## 15 天開發計畫（1 / 15）
+## 15 天開發計畫（3 / 15）
 
 - [x] **Day 1：48×48 多層次河岸地形、物理天空與阻尼鏡頭系統**
   - **目標檔案**：`src/world/terrain.js`、`src/world/river.js`、`src/world/index.js`、`src/core/cameraController.js`、`src/ui/perfMonitor.js`、`src/core/engine.js`
   - **核心內容**：建立 48×48 多層次河岸地形（草地、階梯式石砌河堤護欄、河床深淺漸層與動態波紋高光河道）、配置 Three.js 物理天空球（`Sky`）與方向光陰影、實作阻尼軌道相機＋WASD 鍵盤平移移動，並於右上角顯示即時 FPS／Draw Call／三角形數效能監控面板。
   - **驗收標準**：河面波紋流暢動畫且有水面反光；石砌河堤護欄以 InstancedMesh 鋪設無穿模；WASD 與滑鼠阻尼操作順滑；右上角 FPS 與 Draw Call 數據即時更新且初始 Draw Calls < 40。
 
-- [ ] **Day 2：程式化 PBR 材質工廠與互動建造編輯核心**
+- [x] **Day 2：程式化 PBR 材質工廠與互動建造編輯核心**
   - **目標檔案**：`src/textures/pbrFactory.js`、`src/textures/index.js`、`src/world/gridInteraction.js`、`src/core/history.js`、`src/core/state.js`
   - **核心內容**：以純 Canvas2D 打造完整程式化 PBR 貼圖組（柏油路、人行道磚、紅磚、清水水泥、玻璃帷幕、夜間錯峰窗格的 Diffuse / Roughness / Bump / Emissive 貼圖）；實作滑鼠 Raycasting 48×48 格線半透明預覽游標、按住拖曳連續鋪設、建築旋轉（`R` 鍵）、拆除工具與支援多步驟的 Undo / Redo 堆疊（`Ctrl+Z` / `Ctrl+Y`）。
   - **驗收標準**：零外部圖片依賴；所有貼圖具備快取與 `dispose()`；拖曳鋪設、旋轉、拆除與 Undo/Redo 狀態完全一致且不產生殘留 Mesh。
 
-- [ ] **Day 3：進階自動連接道路與街道微景觀系統**
+- [x] **Day 3：進階自動連接道路與街道微景觀系統**
   - **目標檔案**：`src/world/roadSystem.js`、`src/world/streetProps.js`、`src/world/bridges.js`、`src/world/index.js`
   - **核心內容**：道路依四鄰狀態自動位元遮罩拼接直線／轉角／T 字／十字路口，含斑馬線、停止線、隆起人行道與自動生成的跨河大橋；沿道路兩側以 `InstancedMesh` 自動配置夜間發光路燈、具時序變燈（紅／黃／綠）的紅綠燈、公車站牌、消防栓、垃圾桶與電線桿，並註冊至晝夜與天氣系統。
   - **驗收標準**：鋪設與拆除道路時相鄰路口即時無縫重算；跨河道路自動生成帶護欄與橋墩的橋梁；紅綠燈周期正確切換；路燈與街景道具皆為 InstancedMesh 且無 Z-fighting。

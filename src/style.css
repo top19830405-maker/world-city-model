@@ -1,13 +1,17 @@
 :root {
   --bg-deep: #0b101b;
-  --glass-bg: rgba(15, 23, 42, 0.58);
+  --glass-bg: rgba(15, 23, 42, 0.62);
+  --glass-bg-soft: rgba(30, 41, 59, 0.56);
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
   --text-primary: #f8fafc;
   --text-muted: #94a3b8;
   --accent-cyan: #38bdf8;
+  --accent-emerald: #34d399;
   --accent-amber: #fbbf24;
+  --accent-danger: #f87171;
   --radius-lg: 16px;
+  --radius-md: 12px;
   --radius-pill: 999px;
 }
 
@@ -42,8 +46,8 @@ body,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px;
-  gap: 12px;
+  padding: 14px 16px;
+  gap: 10px;
 }
 
 .glass-panel {
@@ -60,7 +64,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 18px;
+  padding: 9px 16px;
   gap: 16px;
 }
 
@@ -81,7 +85,7 @@ body,
 }
 
 .brand h1 {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -97,7 +101,7 @@ body,
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(15, 23, 42, 0.58);
   border: 1px solid rgba(148, 163, 184, 0.22);
   padding: 4px 10px;
   border-radius: var(--radius-pill);
@@ -119,19 +123,144 @@ body,
   color: #fecaca;
 }
 
+/* Right floating Inspector + Environment Preview panel */
 .hud-inspector {
   align-self: flex-end;
-  width: 300px;
-  padding: 16px;
+  width: 274px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
 }
 
-.hud-toolbar {
-  align-self: center;
-  padding: 8px 16px;
+.inspector-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.inspector-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+}
+
+.inspector-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inspector-label {
+  color: var(--text-muted);
+}
+
+.inspector-value {
+  color: var(--text-primary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.inspector-desc {
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.channel-badges {
+  display: flex;
   flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.channel-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #bae6fd;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.channel-badge.emissive {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.preview-slider {
+  width: 100%;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+.chip-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.chip-btn {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(30, 41, 59, 0.58);
+  color: #e2e8f0;
+  font-size: 11px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.chip-btn:hover {
+  background: rgba(51, 65, 85, 0.85);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.chip-btn.active {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.8);
+  color: #e0f2fe;
+}
+
+/* Bottom Glassmorphism Build Toolbar */
+.hud-toolbar {
+  align-self: center;
+  padding: 9px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  max-width: min(960px, 96vw);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(148, 163, 184, 0.26);
+  margin: 0 2px;
 }
 
 .hud-btn {
@@ -141,26 +270,100 @@ body,
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.1s ease;
 }
 
-.hud-btn:hover {
-  background: rgba(51, 65, 85, 0.85);
-  border-color: rgba(56, 189, 248, 0.55);
+.hud-btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.88);
+  border-color: rgba(56, 189, 248, 0.58);
+}
+
+.hud-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.hud-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .hud-btn.active {
-  background: rgba(56, 189, 248, 0.22);
-  border-color: rgba(56, 189, 248, 0.78);
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.85);
   color: #e0f2fe;
 }
 
-.toolbar-placeholder {
-  font-size: 12px;
+.hud-btn.danger.active {
+  background: rgba(248, 113, 113, 0.24);
+  border-color: rgba(248, 113, 113, 0.82);
+  color: #fee2e2;
+}
+
+/* Procedural PBR Swatch Cards */
+.swatch-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.swatch-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 5px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(15, 23, 42, 0.65);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.swatch-btn:hover {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(56, 189, 248, 0.55);
+  transform: translateY(-1px);
+}
+
+.swatch-btn.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.9);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.24);
+  color: #f0f9ff;
+}
+
+.swatch-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.swatch-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.swatch-parts {
+  font-size: 9px;
   color: var(--text-muted);
+}
+
+.toolbar-placeholder {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .hidden {
