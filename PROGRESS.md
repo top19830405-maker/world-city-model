@@ -5,10 +5,24 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Phase 2 — Day 16 / 20（璀璨河岸煙火慶典、旋轉燈塔碼頭與高空探照燈完成）
+- **當前進度**：Phase 2 完工 — Day 20 / 20（旗艦 2.0 雙岸都會、空中交通、河面水舞、小地圖雷達、地標導覽、四季飄雪與 60fps 自適應調校全數完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript + Web Audio API
 - **建置驗證狀態**：
-  - 全專案 54 個 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、ES 模組 import/export 完整性 0 錯誤、Mock Three.js Day 16（煙火齊射爆炸＋燈塔光錐夜間／濃霧增益）測試通過。
+  - 全專案 61 個 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、ES 模組 import/export 完整性 0 錯誤、Mock Three.js Days 17–20（288 格旗艦 2.0 都會、熱氣球／直升機、240 珠水舞、地標平滑飛越、冬雪 520 粒子與 `PerfTuner` 診斷）測試通過。
+
+---
+
+## Day 17 ～ Day 20 完成紀錄（Phase 2 — 20 / 20）
+- **Day 17（空中交通＋河面水舞）**：
+  - `src/agents/airTraffic.js`：`AirTrafficSystem` 打造 3 顆 Canvas2D 彩紋熱氣球（含夜間燃燒器暖光閃爍）與 2 架雙旋翼觀光直升機（附紅綠航行燈與防撞頻閃燈）。
+  - `src/world/waterShow.js`：`WaterShowSystem` 於河面中央打造 5 噴頭律動水舞浮台，單一 `InstancedMesh` 240 顆水珠於夜間自動切換 RGB 彩色光柱。
+- **Day 18（小地圖雷達＋地標導覽）**：
+  - `src/ui/minimap.js`：`MinimapRadar` 於左下角即時繪製 48×48 城市 Canvas2D 雷達與鏡頭十字準星，點擊任意處即飛往該座標。
+  - `src/ui/landmarkTour.js`：`LandmarkTourController` 提供全景／高塔／摩天輪／球場／燈塔／水舞一鍵平滑運鏡導覽（手動拖拽即自動交還控制）。
+- **Day 19（四季切換＋冬雪飄雪）**：
+  - `src/weather/seasons.js`、`src/weather/snowSystem.js`：支援春櫻／盛夏／秋楓／冬雪一鍵切換，動態變換樹冠與草地色調並於冬雪啟動 520 顆 `InstancedMesh` 飄雪（1 Draw Call）。
+- **Day 20（旗艦 2.0＋自適應 60fps）**：
+  - `src/world/flagshipCity.js` 擴充至 **288 格雙岸旗艦 2.0 都會**；新增 `src/core/perfTuner.js` 動態 DPR 調校與 `window.__LIVING_CITY__.getDiagnostics()` 即時效能診斷。
 
 ---
 

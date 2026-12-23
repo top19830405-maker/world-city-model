@@ -404,3 +404,35 @@ body.screenshot-mode .screenshot-exit-pill {
   gap: 6px;
 }
 
+/* Day 18: Interactive Minimap Radar */
+.minimap-radar {
+  position: fixed;
+  left: 16px;
+  bottom: 118px;
+  z-index: 40;
+  padding: 6px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.minimap-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.minimap-canvas {
+  width: 144px;
+  height: 144px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  cursor: crosshair;
+  display: block;
+}
+
+

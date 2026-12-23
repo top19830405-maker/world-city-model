@@ -12,6 +12,10 @@ import { EconomySystem } from './core/economy.js';
 import { CameraModesController } from './core/cameraModes.js';
 import { SaveManager } from './core/saveManager.js';
 import { ScreenshotModeController } from './ui/screenshotMode.js';
+import { MinimapRadar } from './ui/minimap.js';
+import { LandmarkTourController } from './ui/landmarkTour.js';
+import { SeasonSystem } from './weather/seasons.js';
+import { PerfTuner } from './core/perfTuner.js';
 import { loadFlagshipCity } from './world/flagshipCity.js';
 
 function bootstrap() {
@@ -33,16 +37,21 @@ function bootstrap() {
   const agents = new AgentManager(engine, state, textures);
   agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
   const weather = new WeatherManager(engine, state);
+  const seasons = new SeasonSystem(state, world);
   const audio = new AudioManager(state);
   const economy = new EconomySystem(state);
   const cameraModes = new CameraModesController(engine, state, agents);
+  const landmarkTour = new LandmarkTourController(engine, state);
+  const minimap = new MinimapRadar(engine, state);
   const screenshotMode = new ScreenshotModeController(state);
+  const perfTuner = new PerfTuner(engine, state);
   const ui = new UIManager(engine, state, textures);
 
   state.events.on('ui:loadFlagshipCity', () => {
     loadFlagshipCity(state, { recordHistory: true });
     buildings.rebuildAll();
     agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
+    minimap.redraw();
     saveManager.saveToLocalStorage();
   });
   state.events.on('ui:exportSave', () => saveManager.exportToFile());
@@ -51,6 +60,7 @@ function bootstrap() {
       saveManager.importFromJSONString(jsonText);
       buildings.rebuildAll();
       agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
+      minimap.redraw();
     } catch (err) {
       console.error('匯入存檔失敗:', err);
     }
@@ -62,6 +72,9 @@ function bootstrap() {
   engine.registerUpdatable(weather);
   engine.registerUpdatable(economy);
   engine.registerUpdatable(cameraModes);
+  engine.registerUpdatable(landmarkTour);
+  engine.registerUpdatable(minimap);
+  engine.registerUpdatable(perfTuner);
   engine.registerUpdatable({
     update: (delta) => audio.update(delta, engine.camera.position.y),
   });
@@ -77,13 +90,18 @@ function bootstrap() {
     buildings,
     agents,
     weather,
+    seasons,
     audio,
     economy,
     cameraModes,
+    landmarkTour,
+    minimap,
+    perfTuner,
     saveManager,
     screenshotMode,
     ui,
     loadFlagshipCity: () => state.events.emit('ui:loadFlagshipCity'),
+    getDiagnostics: () => perfTuner.getDiagnostics(),
   };
 }
 

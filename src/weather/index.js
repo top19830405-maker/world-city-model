@@ -5,11 +5,12 @@ import { LightningSystem } from './lightning.js';
 import { DayNightCycle } from './dayNightCycle.js';
 import { SkyStarsSystem } from './skyStars.js';
 import { FireworksSystem } from './fireworks.js';
+import { SnowSystem } from './snowSystem.js';
 
 /**
- * Weather & 24-Hour Day/Night Manager (Days 10–11, Day 16 Fireworks).
+ * Weather & 24-Hour Day/Night Manager (Days 10–11, Day 16 Fireworks, Day 19 Snow).
  * Drives Sky uniforms, sun/moon lighting, starfield, fog, bloom intensity, GPU rain,
- * lightning flashes, riverfront fireworks, wet road roughness, and broadcasts updates.
+ * winter snow, lightning flashes, riverfront fireworks, wet road roughness, and broadcasts updates.
  */
 export class WeatherManager {
   constructor(engine, state) {
@@ -24,6 +25,7 @@ export class WeatherManager {
     this.skyStars = new SkyStarsSystem(this.root);
     this.weatherEngine = new WeatherEngine(engine, state);
     this.rain = new RainSystem(this.root, state);
+    this.snow = new SnowSystem(this.root, state);
     this.lightning = new LightningSystem(this.root, state);
     this.fireworks = new FireworksSystem(engine, state);
 
@@ -47,6 +49,7 @@ export class WeatherManager {
       rainIntensity: this.weatherEngine.rainIntensity,
       windStrength: this.weatherEngine.windStrength,
     });
+    this.snow.update(delta);
     this.fireworks.update(delta);
   }
 
@@ -56,6 +59,7 @@ export class WeatherManager {
     }
     this._unsubs.length = 0;
     this.fireworks.dispose();
+    this.snow.dispose();
     this.skyStars.dispose();
     this.rain.dispose();
     this.lightning.dispose();

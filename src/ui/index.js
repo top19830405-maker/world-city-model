@@ -220,6 +220,36 @@ export class UIManager {
       this.state.events.emit('ui:launchFireworks')
     );
 
+    const seasonOrder = [
+      { id: 'spring', label: '季節: 春櫻' },
+      { id: 'summer', label: '季節: 盛夏' },
+      { id: 'autumn', label: '季節: 秋楓' },
+      { id: 'winter', label: '季節: 冬雪' },
+    ];
+    let seasonIdx = 0;
+    this._seasonBtn = this._makeBtn(seasonOrder[0].label, () => {
+      seasonIdx = (seasonIdx + 1) % seasonOrder.length;
+      const cur = seasonOrder[seasonIdx];
+      this._seasonBtn.textContent = cur.label;
+      this.state.events.emit('ui:setSeason', cur.id);
+    });
+
+    const tourOrder = [
+      { id: 'overview', label: '導覽: 全景' },
+      { id: 'bamboo', label: '導覽: 高塔' },
+      { id: 'ferris', label: '導覽: 摩天輪' },
+      { id: 'stadium', label: '導覽: 球場' },
+      { id: 'lighthouse', label: '導覽: 燈塔' },
+      { id: 'watershow', label: '導覽: 水舞' },
+    ];
+    let tourIdx = 0;
+    this._tourBtn = this._makeBtn(tourOrder[0].label, () => {
+      tourIdx = (tourIdx + 1) % tourOrder.length;
+      const cur = tourOrder[tourIdx];
+      this._tourBtn.textContent = cur.label;
+      this.state.events.emit('ui:tourLandmark', cur.id);
+    });
+
     topRow.append(
       this._inspectBtn,
       this._buildBtn,
@@ -236,12 +266,14 @@ export class UIManager {
       this._clearBtn,
       this._makeDivider(),
       ...this._camModeBtns.values(),
+      this._tourBtn,
       this._makeDivider(),
       this._exportBtn,
       this._importBtn,
       importInput,
       this._screenshotBtn,
       this._fireworksBtn,
+      this._seasonBtn,
       this._makeDivider(),
       this._ambientMuteBtn,
       this._sfxMuteBtn

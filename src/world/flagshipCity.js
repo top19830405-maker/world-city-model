@@ -162,10 +162,24 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     [32, northBoulevardGz - 2, 'ind_logistics', 0, 0],
     [30, southBoulevardGz + 1, 'ind_factory', 0, 2],
     [31, southBoulevardGz + 1, 'ind_logistics', 0, 2],
+    [32, southBoulevardGz + 1, 'ind_factory', 0, 2],
+    [33, southBoulevardGz + 1, 'ind_logistics', 0, 2],
   ];
   for (const [gx, gz, type, variant, rot] of industrialSpots) {
     addTile(gx, gz, type, variant, rot);
   }
+
+  // 9. Day 20 Flagship 2.0 West-Bank Hillside Residences & South Waterfront Promenade
+  for (let gx = 8; gx <= 10; gx++) {
+    for (let gz = northBoulevardGz - 4; gz <= northBoulevardGz - 1; gz++) {
+      addTile(gx, gz, resTypes[(gx + gz) % 3], (gx + gz) % 3, 1);
+    }
+    for (let gz = southBoulevardGz + 1; gz <= southBoulevardGz + 4; gz++) {
+      addTile(gx, gz, resTypes[(gx + gz + 2) % 3], (gx * 2 + gz) % 3, 3);
+    }
+  }
+  addTile(34, northBoulevardGz - 3, 'park_fountain', 0, 0);
+  addTile(34, southBoulevardGz + 2, 'park_fountain', 0, 2);
 
   if (recordHistory && state.history) {
     state.history.beginBatch('載入旗艦繁華都會');
