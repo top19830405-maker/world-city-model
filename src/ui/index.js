@@ -162,6 +162,24 @@ export class UIManager {
     this._showcaseBtn = this._makeBtn('示範區 (P)', () => this.state.events.emit('ui:loadShowcase'));
     this._clearBtn = this._makeBtn('清空', () => this.state.events.emit('ui:clearAllTiles'));
 
+    let ambMuted = false;
+    this._ambientMuteBtn = this._makeBtn('環境音: 開', () => {
+      ambMuted = !ambMuted;
+      this._ambientMuteBtn.textContent = ambMuted ? '環境音: 關' : '環境音: 開';
+      this._ambientMuteBtn.classList.toggle('active', !ambMuted);
+      this.state.events.emit('ui:toggleAmbientMute', ambMuted);
+    });
+    this._ambientMuteBtn.classList.add('active');
+
+    let sfxMuted = false;
+    this._sfxMuteBtn = this._makeBtn('音效: 開', () => {
+      sfxMuted = !sfxMuted;
+      this._sfxMuteBtn.textContent = sfxMuted ? '音效: 關' : '音效: 開';
+      this._sfxMuteBtn.classList.toggle('active', !sfxMuted);
+      this.state.events.emit('ui:toggleSfxMute', sfxMuted);
+    });
+    this._sfxMuteBtn.classList.add('active');
+
     topRow.append(
       this._inspectBtn,
       this._buildBtn,
@@ -174,7 +192,10 @@ export class UIManager {
       this._makeDivider(),
       this._gridBtn,
       this._showcaseBtn,
-      this._clearBtn
+      this._clearBtn,
+      this._makeDivider(),
+      this._ambientMuteBtn,
+      this._sfxMuteBtn
     );
 
     // Row 2: 6 live procedural PBR swatch buttons

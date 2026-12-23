@@ -5,10 +5,20 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 13 / 15（施工塔吊升級動畫、GPU 風動櫻花樹與河濱木棧道完成）
-- **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
+- **當前進度**：Day 14 / 15（純 Web Audio API 動態環境音景與互動音效完成）
+- **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript + Web Audio API
 - **建置驗證狀態**：
-  - 全專案 46 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 13（黃色鷹架與旋轉塔吊升級、GPU 風動樹木、木棧道地燈）測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、Mock `AudioContext` Day 14（環境音景混音、建造／拆除／金幣／升級／雷鳴音效、雙獨立靜音開關與 `dispose()`）測試通過。
+
+---
+
+## Day 14 完成紀錄（14 / 15）
+- **新增檔案**：
+  - `src/audio/soundscape.js`：`ProceduralSoundscape` 以純 Web Audio API 粉紅噪／白噪濾波器與振盪器合成高空微風、低空車流、暴雨雨聲與閃電後延遲低頻雷鳴，依相機高度與天候即時平滑混音。
+  - `src/audio/sfxSynth.js`：`ProceduralSfxSynth` 程式化合成建造木石敲擊、拆除降頻震動、收稅金幣雙音鈴響與建築升級和弦音效。
+- **修改檔案**：
+  - `src/audio/index.js`：`AudioManager` 於首次 `pointerdown` / `keydown` 自動解鎖 `AudioContext`，串接 `grid:tileChanged`、`economy:taxTick`、`building:upgraded`、`weather:lightning` 與雙獨立靜音事件。
+  - `src/ui/index.js`、`index.html`：於底部工具列加入獨立「環境音: 開/關」與「音效: 開/關」控制鈕，並更新進度為 `Day 14 / 15`。
 
 ---
 
