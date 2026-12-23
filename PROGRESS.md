@@ -5,10 +5,20 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 10 / 15（極端動態天候引擎：烈日／晴朗／陰天／暴雨／濃霧、12,000 道 GPU 雨絲與閃電完成）
+- **當前進度**：Day 11 / 15（電影級 Bloom 後處理、24 小時晝夜循環與星空月亮完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 38 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 10（5 種天候過渡、12,000 GPU 雨絲、地面漣漪、閃電照亮全城）測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 41 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 11（24 小時自動流逝、星空與月亮軌道、Bloom 動態調校）測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 11 完成紀錄（11 / 15）
+- **新增檔案**：
+  - `src/weather/dayNightCycle.js`：`DayNightCycle` 實作日出金光→正午→魔幻紫紅黃昏→午夜星空的 24 小時平滑天文光照與自動流逝。
+  - `src/weather/skyStars.js`：`SkyStarsSystem` 建構 900 顆夜空星點與對向軌道發光月亮。
+  - `src/core/postProcessing.js`：`PostProcessingController` 動態調校 `UnrealBloomPass` 門檻／強度與 `toneMappingExposure`。
+- **修改檔案**：
+  - `src/core/engine.js`、`src/weather/index.js`、`src/ui/index.js`、`index.html`：串接星月與自動時間流逝按鈕並更新進度為 `Day 11 / 15`。
 
 ---
 

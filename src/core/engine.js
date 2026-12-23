@@ -6,6 +6,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { CameraController } from './cameraController.js';
+import { PostProcessingController } from './postProcessing.js';
 
 /**
  * Core 3D Engine managing Scene, Camera, WebGLRenderer, OrbitControls,
@@ -92,6 +93,7 @@ export class CityEngine {
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.outputPass);
+    this.postProcessing = new PostProcessingController(this.renderer, this.bloomPass);
 
     // Registered subsystem updaters
     this._updatables = new Set();

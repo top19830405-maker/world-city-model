@@ -262,10 +262,22 @@ export class UIManager {
       chip.textContent = p.label;
       chip.addEventListener('click', () => {
         this._timeSlider.value = String(p.h);
+        this.state.events.emit('ui:setTimeOfDay', p.h);
         this._applyTimePreview(p.h);
       });
       timeChips.appendChild(chip);
     }
+    let autoTime = false;
+    const autoTimeChip = document.createElement('button');
+    autoTimeChip.type = 'button';
+    autoTimeChip.className = 'chip-btn';
+    autoTimeChip.textContent = '自動流逝';
+    autoTimeChip.addEventListener('click', () => {
+      autoTime = !autoTime;
+      autoTimeChip.classList.toggle('active', autoTime);
+      this.state.events.emit('ui:toggleDayNightCycle', autoTime);
+    });
+    timeChips.appendChild(autoTimeChip);
 
     // Wetness slider
     const wetRow = document.createElement('div');
