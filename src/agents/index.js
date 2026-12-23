@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { MetroTrainSystem } from './metroTrain.js';
 
 /**
- * Agent Manager: coordinates InstancedMesh vehicles, traffic-light queues,
- * animated pedestrians (with umbrellas in storm), birds, ferries, and elevated trains (Days 6, 8, 9).
+ * Agent Manager: coordinates elevated metro trains (Day 6), InstancedMesh vehicles (Day 8),
+ * traffic-light queues, animated pedestrians, birds, and ferries (Day 9).
  */
 export class AgentManager {
   constructor(engine, state, textures) {
@@ -13,13 +14,20 @@ export class AgentManager {
     this.root = new THREE.Group();
     this.root.name = 'AgentsRoot';
     this.engine.scene.add(this.root);
+
+    this.metroTrain = new MetroTrainSystem(this.root, this.state);
   }
 
-  update(_delta, _elapsed) {
-    // Multi-agent simulation ticks here
+  update(delta, _elapsed) {
+    if (this.metroTrain) {
+      this.metroTrain.update(delta);
+    }
   }
 
   dispose() {
+    if (this.metroTrain) {
+      this.metroTrain.dispose();
+    }
     this.engine.scene.remove(this.root);
   }
 }

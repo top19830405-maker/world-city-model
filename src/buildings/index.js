@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { LAND_LEVEL, gridToWorld } from '../world/terrain.js';
 import { RESIDENTIAL_SPECS, buildResidentialModelLayers } from './residential.js';
 import { COMMERCIAL_SPECS, buildCommercialModelLayers } from './commercial.js';
+import {
+  INDUSTRIAL_SPECS,
+  buildIndustrialModelLayers,
+  ChimneySmokeSystem,
+} from './industrial.js';
 import { SignageCanvasSystem } from '../textures/signageCanvas.js';
 import { NeonSignageSystem } from './neonSignage.js';
 
@@ -37,9 +42,11 @@ export class BuildingManager {
     this._initSharedMaterials();
     this._initResidentialPools();
     this._initCommercialPools();
+    this._initIndustrialPools();
 
     this.signageCanvas = new SignageCanvasSystem(this.textures);
     this.neonSignage = new NeonSignageSystem(this.root, this.state, this.signageCanvas);
+    this.smokeSystem = new ChimneySmokeSystem(this.root, this.state);
 
     this._bindEvents();
 
@@ -182,6 +189,62 @@ export class BuildingManager {
     }
   }
 
+  _initIndustrialPools() {
+    const concreteMat = this.textures.getPBRMaterial('concrete');
+
+    for (const [modelId, spec] of Object.entries(INDUSTRIAL_SPECS)) {
+      const layers = buildIndustrialModelLayers(modelId);
+      const pool = {
+        spec,
+        isCommercial: false,
+        isIndustrial: true,
+        wall: null,
+        trim: null,
+        emis: null,
+        slots: [],
+        tileToSlot: new Map(),
+      };
+
+      if (layers.wallGeo) {
+        const inst = new THREE.InstancedMesh(layers.wallGeo, concreteMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Wall`;
+        inst.count = 0;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.wall = inst;
+        this._disposables.push(layers.wallGeo);
+      }
+
+      if (layers.trimGeo) {
+        const inst = new THREE.InstancedMesh(layers.trimGeo, this._trimMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Trim`;
+        inst.count = 0;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.trim = inst;
+        this._disposables.push(layers.trimGeo);
+      }
+
+      if (layers.emisGeo) {
+        const inst = new THREE.InstancedMesh(layers.emisGeo, this._emisMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Emis`;
+        inst.count = 0;
+        inst.castShadow = false;
+        inst.receiveShadow = false;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.emis = inst;
+        this._disposables.push(layers.emisGeo);
+      }
+
+      this._pools.set(modelId, pool);
+    }
+  }
+
   _bindEvents() {
     this._unsubs.push(
       this.state.events.on('grid:tileChanged', ({ gx, gz, prev, next }) => {
@@ -198,7 +261,7 @@ export class BuildingManager {
       const candidate = `${content.type}_${variant}`;
       return this._pools.has(candidate) ? candidate : null;
     }
-    if (content.type.startsWith('com_lv')) {
+    if (content.type.startsWith('com_lv') || content.type.startsWith('ind_')) {
       return this._pools.has(content.type) ? content.type : null;
     }
     return null;
@@ -219,6 +282,30 @@ export class BuildingManager {
     if ((prevId && prevId.startsWith('com_')) || (nextId && nextId.startsWith('com_'))) {
       this._syncCommercialSignage();
     }
+    if ((prevId && prevId.startsWith('ind_')) || (nextId && nextId.startsWith('ind_'))) {
+      this._syncSmokeSources();
+    }
+  }
+
+  _syncSmokeSources() {
+    if (!this.smokeSystem) return;
+    const sources = [];
+    const factoryPool = this._pools.get('ind_factory');
+    if (factoryPool) {
+      const off = INDUSTRIAL_SPECS.ind_factory.chimneyOffset;
+      for (const s of factoryPool.slots) {
+        const wp = gridToWorld(s.gx, s.gz, this.state.gridSize, this.state.tileSize);
+        const yaw = (s.rotation ?? 0) * Math.PI * 0.5;
+        const cos = Math.cos(yaw);
+        const sin = Math.sin(yaw);
+        sources.push({
+          x: wp.x + off.x * cos + off.z * sin,
+          y: LAND_LEVEL + off.y,
+          z: wp.z - off.x * sin + off.z * cos,
+        });
+      }
+    }
+    this.smokeSystem.setSources(sources);
   }
 
   _syncCommercialSignage() {
@@ -325,6 +412,7 @@ export class BuildingManager {
       }
     }
     this._syncCommercialSignage();
+    this._syncSmokeSources();
   }
 
   onDayNightUpdate({ nightFactor = 0 }) {
@@ -352,6 +440,9 @@ export class BuildingManager {
     if (this.signageCanvas) {
       this.signageCanvas.update(delta, elapsed);
     }
+    if (this.smokeSystem) {
+      this.smokeSystem.update(delta);
+    }
   }
 
   dispose() {
@@ -360,6 +451,9 @@ export class BuildingManager {
     }
     this._unsubs.length = 0;
 
+    if (this.smokeSystem) {
+      this.smokeSystem.dispose();
+    }
     if (this.neonSignage) {
       this.neonSignage.dispose();
     }

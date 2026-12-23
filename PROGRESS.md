@@ -5,10 +5,24 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 5 / 15（商辦摩天大樓外牆、立體霓虹招牌與屋頂動態 LED 看板完成）
+- **當前進度**：Day 6 / 15（工業區鋸齒廠房／儲油貨櫃／煙囪粒子＋高架捷運軌道與 3 節列車完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 26 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 5 商辦／霓虹招牌／捲動 LED 看板／Undo-Redo 測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 29 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 6 工業廠房／煙霧粒子／高架軌道／列車停靠測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 6 完成紀錄（6 / 15）
+- **新增檔案**：
+  - `src/buildings/industrial.js`：實作 `ind_factory`（三連鋸齒天窗屋頂、太陽能板陣列、紅白煙囪、卸貨鐵捲門）與 `ind_logistics`（雙座銀白金屬儲油槽、彩色海運貨櫃、龍門吊架），以及 `ChimneySmokeSystem`（180 顆 `InstancedMesh` 風向連動動態煙霧粒子）。
+  - `src/world/elevatedRail.js`：`ElevatedRailSystem` 支援陸地與跨河水面自動建構高架混凝土 T 型橋墩、箱梁護牆、直線／彎道軌道與雙側月台藍玻頂棚車站（`metro_rail`、`metro_station`）。
+  - `src/agents/metroTrain.js`：`MetroTrainSystem` 3 節流線型高架列車沿軌道巡迴行駛，進站自動停靠 1.8 秒，夜間自動點亮車廂窗光與車頭燈。
+- **修改檔案**：
+  - `src/world/index.js`、`src/agents/index.js`、`src/buildings/index.js`、`src/world/gridInteraction.js`、`src/ui/index.js`、`src/main.js`、`index.html`：串接軌道拓撲與列車路徑、開局預設配置跨河高架捷運線（含南北岸雙車站）與東岸工業區。
+- **自我審查與即時修復**：
+  - 修正東岸工業區落點至 `gz = 15..16`（避開河道東段北彎處），確保 2 座工廠與 1 座儲油貨櫃場 100% 落於乾燥陸地並正確噴發煙霧粒子。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 `InstancedMesh` 池**：工業 6 池＋煙霧 1 池＋高架捷運 5 池＋列車 3 節（6 Mesh），全城約 **112～125 Draw Calls**，維持 60fps 流暢表現。
 
 ---
 

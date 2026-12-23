@@ -4,12 +4,13 @@ import { RiverSystem } from './river.js';
 import { RoadSystem } from './roadSystem.js';
 import { BridgeSystem } from './bridges.js';
 import { StreetPropsSystem } from './streetProps.js';
+import { ElevatedRailSystem } from './elevatedRail.js';
 import { GridInteractionSystem } from './gridInteraction.js';
 
 /**
  * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
- * auto-connecting bitmask roads, cross-river bridges, InstancedMesh street props,
- * and interactive grid placement / Undo-Redo.
+ * auto-connecting bitmask roads, cross-river bridges, elevated metro rails,
+ * InstancedMesh street props, and interactive grid placement / Undo-Redo.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -25,6 +26,7 @@ export class WorldManager {
     this.river = new RiverSystem(state, textures, engine);
     this.roads = new RoadSystem(engine, state, textures);
     this.bridges = new BridgeSystem(engine, state, textures);
+    this.elevatedRail = new ElevatedRailSystem(engine, state);
     this.streetProps = new StreetPropsSystem(engine, state);
     this.gridInteraction = new GridInteractionSystem(engine, state, textures);
 
@@ -32,12 +34,14 @@ export class WorldManager {
     this.root.add(this.river.group);
     this.root.add(this.roads.group);
     this.root.add(this.bridges.group);
+    this.root.add(this.elevatedRail.group);
     this.root.add(this.streetProps.group);
     this.root.add(this.gridInteraction.group);
 
-    // Ensure initial seeded showcase roads, bridges & street props render immediately
+    // Ensure initial seeded showcase roads, bridges, elevated rail & street props render immediately
     this.roads.rebuild();
     this.bridges.rebuild();
+    this.elevatedRail.rebuild();
     this.streetProps.rebuild();
 
     this._unsubGridToggle = this.state.events.on('ui:toggleGrid', (visible) => {
@@ -55,6 +59,7 @@ export class WorldManager {
     if (this._unsubGridToggle) this._unsubGridToggle();
     this.gridInteraction.dispose();
     this.streetProps.dispose();
+    this.elevatedRail.dispose();
     this.bridges.dispose();
     this.roads.dispose();
     this.terrain.dispose();

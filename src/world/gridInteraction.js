@@ -106,6 +106,60 @@ export const PBR_PALETTE_ITEMS = Object.freeze([
     partsCount: 18,
   },
   {
+    id: 'ind_factory',
+    pbrKey: 'concrete',
+    pbrOptions: {},
+    isBuildingSystem: true,
+    label: '工業廠房（排煙／太陽能）',
+    shortLabel: '工業廠房',
+    height: 3.1,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '鋸齒採光廠房：屋頂太陽能板、紅白警示煙囪（動態煙霧粒子）與雙卸貨鐵捲門',
+    partsCount: 14,
+  },
+  {
+    id: 'ind_logistics',
+    pbrKey: 'concrete',
+    pbrOptions: {},
+    isBuildingSystem: true,
+    label: '儲油槽與貨櫃場',
+    shortLabel: '儲油貨櫃',
+    height: 2.35,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '物流儲運場：雙銀白金屬儲油槽、彩色貨櫃堆疊、黃色龍門吊架與夜間投光燈',
+    partsCount: 12,
+  },
+  {
+    id: 'metro_rail',
+    pbrKey: 'concrete',
+    pbrOptions: {},
+    allowWater: true,
+    isRoadSystem: true,
+    label: '高架捷運軌道',
+    shortLabel: '高架捷運',
+    height: 2.8,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '自動拼接彎道／跨河高架軌道（混凝土橋墩＋軌道護牆），連接兩站後列車自動巡迴行駛',
+    partsCount: 10,
+  },
+  {
+    id: 'metro_station',
+    pbrKey: 'curtainGlass',
+    pbrOptions: {},
+    allowWater: true,
+    isRoadSystem: true,
+    label: '高架捷運車站',
+    shortLabel: '捷運車站',
+    height: 3.6,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '高架捷運站台：雙側候車月台、藍玻頂棚、階梯塔與夜間發光導引燈條（列車進站停靠）',
+    partsCount: 12,
+  },
+  {
     id: 'pbr_asphalt',
     pbrKey: 'asphalt',
     pbrOptions: { marked: true },
@@ -1189,8 +1243,24 @@ export class GridInteractionSystem {
       // South-shore Commercial Plaza across the Cross-River Bridge (facing north toward the bridge!)
       { gx: 22, gz: 30, type: 'com_lv1', variant: 0, rotation: 2 },
       { gx: 24, gz: 30, type: 'com_lv2', variant: 0, rotation: 2 },
-      { gx: 24, gz: 31, type: 'com_lv3', variant: 0, rotation: 2 }
+      { gx: 24, gz: 31, type: 'com_lv3', variant: 0, rotation: 2 },
+      // East-bank Industrial Zone (sawtooth factory with chimney smoke + oil tanks & containers)
+      { gx: 30, gz: 16, type: 'ind_factory', variant: 0, rotation: 0 },
+      { gx: 31, gz: 16, type: 'ind_logistics', variant: 0, rotation: 0 },
+      { gx: 30, gz: 15, type: 'ind_factory', variant: 0, rotation: 0 }
     );
+
+    // Day 6 Starter Elevated Metro Line spanning the river at gx=28 (with 2 stations!)
+    for (let gz = 16; gz <= 31; gz++) {
+      const isStation = gz === 18 || gz === 30;
+      placements.push({
+        gx: 28,
+        gz,
+        type: isStation ? 'metro_station' : 'metro_rail',
+        variant: 0,
+        rotation: 0,
+      });
+    }
 
     if (recordHistory) this.state.history.beginBatch('載入道路與住宅示範區');
     for (const p of placements) {
