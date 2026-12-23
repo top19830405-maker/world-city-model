@@ -5,10 +5,22 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 4 / 15（高細節住宅建築工坊：Lv1～Lv3 共 9 款住宅變體完成）
+- **當前進度**：Day 5 / 15（商辦摩天大樓外牆、立體霓虹招牌與屋頂動態 LED 看板完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - GitHub Actions (`npm ci && npm run build`) 與離線驗證全數通過（23 個 JS 檔零語法錯誤、零外部圖片 URL、Mock Three.js 9 款住宅建構與 `InstancedMesh`／`HistoryStack` 零洩漏測試通過）。
+  - 全專案 26 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 5 商辦／霓虹招牌／捲動 LED 看板／Undo-Redo 測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 5 完成紀錄（5 / 15）
+- **新增檔案**：
+  - `src/textures/signageCanvas.js`：純 Canvas2D 2×2 立體霓虹招牌圖集（`CAFE 24H` / `霓虹拉麵` / `TECH HUB` / `銀星百貨` Diffuse + Emissive）與屋頂動態 LED 廣告看板（24fps 節流重繪捲動跑馬燈、賽博漸層與等化器動畫）。
+  - `src/buildings/neonSignage.js`：`NeonSignageSystem` 以 `InstancedMesh` 批次渲染外牆直／橫式立體霓虹招牌支架＋燈箱，以及屋頂桁架大型動態 LED 看板，完整連動晝夜 Bloom 輝光。
+  - `src/buildings/commercial.js`：Lv1（街角咖啡商舖）、Lv2（中層商辦百貨）、Lv3（三段退縮摩天商辦）共 3 級商業大樓，具備高反光 `curtainGlass` 帷幕、一樓騎樓、露天遮陽傘座、鋁合金巨柱鰭板與頂冠霓虹光環。
+- **修改檔案**：
+  - `src/buildings/index.js`、`src/world/gridInteraction.js`、`src/ui/index.js`、`index.html`：掛載 `com_lv1`～`com_lv3` 建造工具與 `SignageCanvasSystem` 動畫更新，並於南岸跨河廣場與北岸大道配置商辦示範群。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 `InstancedMesh` 池**：商辦 9 池（3 級 × Glass/Trim/Emis）＋招牌/LED 4 池，合計新增 13 固定 Draw Calls（全城約 **98～110 Draw Calls**，維持 60fps 餘裕）。
 
 ---
 

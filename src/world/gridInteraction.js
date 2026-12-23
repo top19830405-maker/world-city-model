@@ -67,6 +67,45 @@ export const PBR_PALETTE_ITEMS = Object.freeze([
     partsCount: 16,
   },
   {
+    id: 'com_lv1',
+    pbrKey: 'curtainGlass',
+    pbrOptions: {},
+    isBuildingSystem: true,
+    label: '商辦 Lv1（咖啡商舖）',
+    shortLabel: '商辦 Lv1',
+    height: 2.35,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '街角咖啡商舖：花崗岩騎樓、條紋遮陽棚、露天遮陽傘座與立體發光霓虹招牌',
+    partsCount: 12,
+  },
+  {
+    id: 'com_lv2',
+    pbrKey: 'curtainGlass',
+    pbrOptions: {},
+    isBuildingSystem: true,
+    label: '商辦 Lv2（百貨商辦）',
+    shortLabel: '商辦 Lv2',
+    height: 4.35,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '6 層商辦百貨：玻璃雨遮、遮陽傘廣場、高反光帷幕、立體霓虹招牌與屋頂動態 LED 看板',
+    partsCount: 15,
+  },
+  {
+    id: 'com_lv3',
+    pbrKey: 'curtainGlass',
+    pbrOptions: {},
+    isBuildingSystem: true,
+    label: '商辦 Lv3（摩天商辦）',
+    shortLabel: '商辦 Lv3',
+    height: 6.95,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '14 層旗艦摩天商辦：三段退縮玻璃帷幕、巨柱鰭板、霓虹招牌、頂冠光環與屋頂動態 LED 看板',
+    partsCount: 18,
+  },
+  {
     id: 'pbr_asphalt',
     pbrKey: 'asphalt',
     pbrOptions: { marked: true },
@@ -1142,11 +1181,15 @@ export class GridInteractionSystem {
       { gx: 25, gz: frontGz - 1, type: 'res_lv2', variant: 2, rotation: 0 },
       { gx: 26, gz: frontGz - 1, type: 'res_lv3', variant: 0, rotation: 0 },
       { gx: 27, gz: frontGz - 1, type: 'res_lv3', variant: 1, rotation: 0 },
-      // Second row behind avenue: Lv3-2 + Day 2 PBR reference towers
+      // Second row behind avenue: Lv3-2 + Day 5 Commercial Skyscrapers across the south bridge!
       { gx: 22, gz: frontGz - 2, type: 'res_lv3', variant: 2, rotation: 0 },
-      { gx: 24, gz: frontGz - 2, type: 'pbr_glass', variant: 0, rotation: 0 },
+      { gx: 24, gz: frontGz - 2, type: 'com_lv3', variant: 0, rotation: 0 },
       { gx: 20, gz: frontGz - 2, type: 'pbr_brick', variant: 0, rotation: 0 },
-      { gx: 26, gz: frontGz - 2, type: 'pbr_concrete', variant: 0, rotation: 0 }
+      { gx: 26, gz: frontGz - 2, type: 'com_lv2', variant: 0, rotation: 0 },
+      // South-shore Commercial Plaza across the Cross-River Bridge (facing north toward the bridge!)
+      { gx: 22, gz: 30, type: 'com_lv1', variant: 0, rotation: 2 },
+      { gx: 24, gz: 30, type: 'com_lv2', variant: 0, rotation: 2 },
+      { gx: 24, gz: 31, type: 'com_lv3', variant: 0, rotation: 2 }
     );
 
     if (recordHistory) this.state.history.beginBatch('載入道路與住宅示範區');

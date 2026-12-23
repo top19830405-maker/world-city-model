@@ -3,6 +3,7 @@ import { PerfMonitor } from './perfMonitor.js';
 import { PBR_MATERIAL_SPECS } from '../textures/index.js';
 import { PBR_PALETTE_ITEMS, PBR_PALETTE_MAP } from '../world/gridInteraction.js';
 import { RESIDENTIAL_SPECS } from '../buildings/residential.js';
+import { COMMERCIAL_SPECS } from '../buildings/commercial.js';
 import { TOOL_TYPES, WEATHER_TYPES } from '../core/state.js';
 
 const TERRAIN_LABELS = {
@@ -403,19 +404,24 @@ export class UIManager {
       const mod = PBR_PALETTE_MAP[tile.content.type];
       const spec = PBR_MATERIAL_SPECS[mod.pbrKey];
       const isBridge = mod.isRoadSystem && tile.terrain === 'water';
-      const resKey = mod.isBuildingSystem ? `${tile.content.type}_${(tile.content.variant ?? 0) % 3}` : null;
+      const resKey = mod.supportsVariants ? `${tile.content.type}_${(tile.content.variant ?? 0) % 3}` : null;
       const resSpec = resKey ? RESIDENTIAL_SPECS[resKey] : null;
+      const comSpec = COMMERCIAL_SPECS[tile.content.type] || null;
       this._tileObjEl.textContent = resSpec
         ? `${resSpec.label} (Lv${resSpec.level})`
-        : isBridge
-          ? '跨河鋼構大橋'
-          : mod.label;
+        : comSpec
+          ? `${comSpec.label} (Lv${comSpec.level})`
+          : isBridge
+            ? '跨河鋼構大橋'
+            : mod.label;
       this._tileRotEl.textContent = mod.isRoadSystem
         ? `自動拼接 / ${isBridge ? '橋墩+護欄+路燈' : '人行道+街景'}`
         : resSpec
           ? `${(tile.content.rotation ?? 0) * 90}° / 變體 ${['A', 'B', 'C'][resSpec.variant]}`
-          : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
-      this._tileDescEl.textContent = resSpec ? resSpec.description : mod.description;
+          : comSpec
+            ? `${(tile.content.rotation ?? 0) * 90}° / 霓虹+LED看板`
+            : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
+      this._tileDescEl.textContent = resSpec ? resSpec.description : comSpec ? comSpec.description : mod.description;
       this._renderChannelBadges(spec);
     } else {
       this._tileObjEl.textContent = '空地';

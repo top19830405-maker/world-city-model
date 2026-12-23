@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { LAND_LEVEL, gridToWorld } from '../world/terrain.js';
 import { RESIDENTIAL_SPECS, buildResidentialModelLayers } from './residential.js';
+import { COMMERCIAL_SPECS, buildCommercialModelLayers } from './commercial.js';
+import { SignageCanvasSystem } from '../textures/signageCanvas.js';
+import { NeonSignageSystem } from './neonSignage.js';
 
 const MAX_INSTANCES_PER_MODEL = 512;
 
@@ -21,7 +24,7 @@ export class BuildingManager {
 
     this._disposables = [];
     this._unsubs = [];
-    this._pools = new Map(); // modelId -> { spec, wall, trim, emis, slots, tileToSlot }
+    this._pools = new Map(); // modelId -> { spec, isCommercial, wall, trim, emis, slots, tileToSlot }
 
     // Reusable scratch math objects
     this._tmpMatrix = new THREE.Matrix4();
@@ -33,12 +36,16 @@ export class BuildingManager {
 
     this._initSharedMaterials();
     this._initResidentialPools();
+    this._initCommercialPools();
+
+    this.signageCanvas = new SignageCanvasSystem(this.textures);
+    this.neonSignage = new NeonSignageSystem(this.root, this.state, this.signageCanvas);
+
     this._bindEvents();
 
     this._unsubs.push(this.state.registerDayNightReceiver(this));
     this._unsubs.push(this.state.registerWeatherReceiver(this));
 
-    // Sync any buildings already placed in state.grid at startup
     this.rebuildAll();
   }
 
@@ -55,7 +62,14 @@ export class BuildingManager {
       roughness: 0.2,
       metalness: 0.1,
     });
-    this._disposables.push(this._trimMat, this._emisMat);
+    this._comEmisMat = new THREE.MeshStandardMaterial({
+      color: 0x99e6ff,
+      emissive: new THREE.Color(0x38bdf8),
+      emissiveIntensity: 0.35,
+      roughness: 0.2,
+      metalness: 0.1,
+    });
+    this._disposables.push(this._trimMat, this._emisMat, this._comEmisMat);
   }
 
   _initResidentialPools() {
@@ -65,6 +79,7 @@ export class BuildingManager {
       const layers = buildResidentialModelLayers(modelId);
       const pool = {
         spec,
+        isCommercial: false,
         wall: null,
         trim: null,
         emis: null,
@@ -112,6 +127,61 @@ export class BuildingManager {
     }
   }
 
+  _initCommercialPools() {
+    const glassMat = this.textures.getPBRMaterial('curtainGlass');
+
+    for (const [modelId, spec] of Object.entries(COMMERCIAL_SPECS)) {
+      const layers = buildCommercialModelLayers(modelId);
+      const pool = {
+        spec,
+        isCommercial: true,
+        wall: null,
+        trim: null,
+        emis: null,
+        slots: [],
+        tileToSlot: new Map(),
+      };
+
+      if (layers.glassGeo) {
+        const inst = new THREE.InstancedMesh(layers.glassGeo, glassMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Glass`;
+        inst.count = 0;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.wall = inst;
+        this._disposables.push(layers.glassGeo);
+      }
+
+      if (layers.trimGeo) {
+        const inst = new THREE.InstancedMesh(layers.trimGeo, this._trimMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Trim`;
+        inst.count = 0;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.trim = inst;
+        this._disposables.push(layers.trimGeo);
+      }
+
+      if (layers.emisGeo) {
+        const inst = new THREE.InstancedMesh(layers.emisGeo, this._comEmisMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Emis`;
+        inst.count = 0;
+        inst.castShadow = false;
+        inst.receiveShadow = false;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.emis = inst;
+        this._disposables.push(layers.emisGeo);
+      }
+
+      this._pools.set(modelId, pool);
+    }
+  }
+
   _bindEvents() {
     this._unsubs.push(
       this.state.events.on('grid:tileChanged', ({ gx, gz, prev, next }) => {
@@ -123,10 +193,15 @@ export class BuildingManager {
 
   _resolveModelId(content) {
     if (!content || !content.type) return null;
-    if (!content.type.startsWith('res_lv')) return null;
-    const variant = ((content.variant ?? 0) % 3 + 3) % 3;
-    const candidate = `${content.type}_${variant}`;
-    return this._pools.has(candidate) ? candidate : null;
+    if (content.type.startsWith('res_lv')) {
+      const variant = ((content.variant ?? 0) % 3 + 3) % 3;
+      const candidate = `${content.type}_${variant}`;
+      return this._pools.has(candidate) ? candidate : null;
+    }
+    if (content.type.startsWith('com_lv')) {
+      return this._pools.has(content.type) ? content.type : null;
+    }
+    return null;
   }
 
   _syncTile(gx, gz, prev, next) {
@@ -140,6 +215,33 @@ export class BuildingManager {
     if (nextId && this._pools.has(nextId)) {
       this._upsertSlot(this._pools.get(nextId), key, gx, gz, next.rotation ?? 0);
     }
+
+    if ((prevId && prevId.startsWith('com_')) || (nextId && nextId.startsWith('com_'))) {
+      this._syncCommercialSignage();
+    }
+  }
+
+  _syncCommercialSignage() {
+    if (!this.neonSignage) return;
+    const comSlots = [];
+    for (const pool of this._pools.values()) {
+      if (!pool.isCommercial) continue;
+      for (const s of pool.slots) {
+        comSlots.push({
+          gx: s.gx,
+          gz: s.gz,
+          rotation: s.rotation,
+          level: pool.spec.level,
+        });
+      }
+    }
+    this.neonSignage.syncFromPlacements(
+      comSlots,
+      gridToWorld,
+      this.state.gridSize,
+      this.state.tileSize,
+      LAND_LEVEL
+    );
   }
 
   _writeMatrix(pool, idx, gx, gz, rotation) {
@@ -222,6 +324,7 @@ export class BuildingManager {
         }
       }
     }
+    this._syncCommercialSignage();
   }
 
   onDayNightUpdate({ nightFactor = 0 }) {
@@ -229,6 +332,12 @@ export class BuildingManager {
     this.textures.updateEnvironment({ nightFactor });
     if (this._emisMat) {
       this._emisMat.emissiveIntensity = 0.22 + nightFactor * 2.45;
+    }
+    if (this._comEmisMat) {
+      this._comEmisMat.emissiveIntensity = 0.35 + nightFactor * 2.55;
+    }
+    if (this.neonSignage) {
+      this.neonSignage.onDayNightUpdate({ nightFactor });
     }
   }
 
@@ -239,8 +348,10 @@ export class BuildingManager {
     }
   }
 
-  update(_delta, _elapsed) {
-    // Dynamic LED billboards, landmark animations, and construction cranes update here
+  update(delta, elapsed) {
+    if (this.signageCanvas) {
+      this.signageCanvas.update(delta, elapsed);
+    }
   }
 
   dispose() {
@@ -248,6 +359,13 @@ export class BuildingManager {
       if (typeof unsub === 'function') unsub();
     }
     this._unsubs.length = 0;
+
+    if (this.neonSignage) {
+      this.neonSignage.dispose();
+    }
+    if (this.signageCanvas) {
+      this.signageCanvas.dispose();
+    }
 
     for (const pool of this._pools.values()) {
       pool.slots.length = 0;
