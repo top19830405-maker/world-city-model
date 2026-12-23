@@ -5,10 +5,22 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 9 / 15（活體行人＋雨傘連動、公園噴水池水花、盤旋飛鳥與河面渡輪完成）
+- **當前進度**：Day 10 / 15（極端動態天候引擎：烈日／晴朗／陰天／暴雨／濃霧、12,000 道 GPU 雨絲與閃電完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 35 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 9（行人斑馬線等待、雨傘展開、噴水池水花、飛鳥、渡輪尾波）測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 38 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 10（5 種天候過渡、12,000 GPU 雨絲、地面漣漪、閃電照亮全城）測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 10 完成紀錄（10 / 15）
+- **新增檔案**：
+  - `src/weather/weatherEngine.js`：`WeatherEngine` 支援 5 種天候（`heatwave`、`clear`、`overcast`、`storm`、`fog`）平滑過渡與自動循環，同步驅動霧氣濃度、大氣濁度、太陽光強、地面濕度乾燥／積水與全城 `WeatherReceiver`。
+  - `src/weather/rainSystem.js`：`RainSystem` 以 GLSL GPU 著色器驅動 12,000 道雨絲粒子（1 Draw Call）及 180 個 `InstancedMesh` 地面雨滴漣漪。
+  - `src/weather/lightning.js`：`LightningSystem` 於暴雨期間隨機觸發閃電照亮全城並發射 `weather:lightning` 事件。
+- **修改檔案**：
+  - `src/weather/index.js`、`src/ui/index.js`、`index.html`：掛載天候引擎、於右側面板提供 5 種天候一鍵切換按鈕並更新進度為 `Day 10 / 15`。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 Draw Calls**：GPU 雨絲 1 Draw Call＋地面漣漪 1 Draw Call，全城約 **152～168 Draw Calls**。
 
 ---
 

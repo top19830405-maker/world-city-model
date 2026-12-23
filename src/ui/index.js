@@ -290,19 +290,20 @@ export class UIManager {
 
     const wetChips = document.createElement('div');
     wetChips.className = 'chip-row';
-    const wetPresets = [
-      { label: '乾燥', w: 0 },
-      { label: '微濕', w: 0.45 },
-      { label: '暴雨積水', w: 1.0 },
+    const weatherPresets = [
+      { label: '烈日', type: WEATHER_TYPES.HEATWAVE },
+      { label: '晴朗', type: WEATHER_TYPES.CLEAR },
+      { label: '陰天', type: WEATHER_TYPES.OVERCAST },
+      { label: '暴雨', type: WEATHER_TYPES.STORM },
+      { label: '濃霧', type: WEATHER_TYPES.FOG },
     ];
-    for (const p of wetPresets) {
+    for (const p of weatherPresets) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'chip-btn';
       chip.textContent = p.label;
       chip.addEventListener('click', () => {
-        this._wetSlider.value = String(p.w);
-        this._applyWetnessPreview(p.w);
+        this.state.events.emit('ui:setWeather', p.type);
       });
       wetChips.appendChild(chip);
     }
