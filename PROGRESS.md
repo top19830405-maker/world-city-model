@@ -5,10 +5,21 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 7 / 15（5 座博物館級特色地標建築完成，核心城市天際線成型）
+- **當前進度**：Day 8 / 15（智慧多車種交通系統：108 輛 `InstancedMesh` 車流與紅綠燈排隊完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 全專案 30 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 7 5 座地標／摩天輪旋轉／棒球場光柱／Undo-Redo 測試通過，並推送至 GitHub Actions 自動建置部署。
+  - 全專案 32 個 JS 檔 `node --check` 零語法錯誤、零外部圖片 URL、Mock Three.js Day 8（108 輛車、夜燈光錐、緊急閃燈、零洩漏）測試通過，並推送至 GitHub Actions 自動建置部署。
+
+---
+
+## Day 8 完成紀錄（8 / 15）
+- **新增檔案**：
+  - `src/agents/vehicleModels.js`：建構 5 類多構件車體（轎車 `sedan`、黃色計程車 `taxi`、雙層／市區公車 `bus`、箱型貨卡 `truck`、警消緊急車 `emergency`）。
+  - `src/agents/trafficSystem.js`：`TrafficSystem` 以 `InstancedMesh` 運行 100+ 輛車靠右分道行駛，同步 14 秒紅綠燈週期排隊煞車、維持車距、轉彎閃爍方向燈、緊急車輛紅藍頂燈交替閃爍及夜間車頭燈光錐＋紅色尾燈。
+- **修改檔案**：
+  - `src/agents/index.js`、`index.html`：掛載 `TrafficSystem` 並更新進度為 `Day 8 / 15`。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 `InstancedMesh` 池**：11 池（5 車體＋頭燈＋光錐＋尾燈＋紅藍閃燈＋方向燈），108+ 輛車僅佔 **11 Draw Calls**（全城約 **142～156 Draw Calls**）。
 
 ---
 
