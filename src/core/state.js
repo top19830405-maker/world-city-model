@@ -58,6 +58,7 @@ export class GameState {
     this.activeTool = TOOL_TYPES.INSPECT;
     this.activePaletteItem = 'road';
     this.buildRotation = 0; // 0, 1, 2, 3 (x 90 deg)
+    this.buildVariant = -1; // -1 = auto-variety (0/1/2), 0..2 = specific variant
     this.hoveredTile = null; // { gx, gz } | null
     this.selectedTile = null; // { gx, gz } | null
     this.cameraMode = CAMERA_MODES.ORBIT;
@@ -133,6 +134,11 @@ export class GameState {
       degrees: this.buildRotation * 90,
     });
     return this.buildRotation;
+  }
+
+  setBuildVariant(variant) {
+    this.buildVariant = variant;
+    this.events.emit('ui:variantChanged', { variant });
   }
 
   setHoveredTile(coords) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PerfMonitor } from './perfMonitor.js';
 import { PBR_MATERIAL_SPECS } from '../textures/index.js';
 import { PBR_PALETTE_ITEMS, PBR_PALETTE_MAP } from '../world/gridInteraction.js';
+import { RESIDENTIAL_SPECS } from '../buildings/residential.js';
 import { TOOL_TYPES, WEATHER_TYPES } from '../core/state.js';
 
 const TERRAIN_LABELS = {
@@ -70,6 +71,10 @@ export class UIManager {
         this._syncToolbarStates();
         this._updateInspectorTile();
       }),
+      this.state.events.on('ui:variantChanged', () => {
+        this._syncToolbarStates();
+        this._updateInspectorTile();
+      }),
       this.state.events.on('history:changed', (summary) => {
         this._syncHistoryButtons(summary);
       }),
@@ -101,13 +106,18 @@ export class UIManager {
     this._demolishBtn.classList.add('danger');
 
     this._rotBtn = this._makeBtn('旋轉 0° (R)', () => this.state.rotateBuild(1));
+    this._variantBtn = this._makeBtn('變體: 自動', () => {
+      const order = [-1, 0, 1, 2];
+      const nextIdx = (order.indexOf(this.state.buildVariant) + 1) % order.length;
+      this.state.setBuildVariant(order[nextIdx]);
+    });
     this._undoBtn = this._makeBtn('復原 (Ctrl+Z)', () => this.state.history.undo());
     this._redoBtn = this._makeBtn('重做 (Ctrl+Y)', () => this.state.history.redo());
 
     this._gridBtn = this._makeBtn('格線 (G)', () => this._toggleGrid());
     this._gridBtn.classList.add('active');
 
-    this._showcaseBtn = this._makeBtn('展示區 (P)', () => this.state.events.emit('ui:loadShowcase'));
+    this._showcaseBtn = this._makeBtn('示範區 (P)', () => this.state.events.emit('ui:loadShowcase'));
     this._clearBtn = this._makeBtn('清空', () => this.state.events.emit('ui:clearAllTiles'));
 
     topRow.append(
@@ -116,6 +126,7 @@ export class UIManager {
       this._demolishBtn,
       this._makeDivider(),
       this._rotBtn,
+      this._variantBtn,
       this._undoBtn,
       this._redoBtn,
       this._makeDivider(),
@@ -392,11 +403,19 @@ export class UIManager {
       const mod = PBR_PALETTE_MAP[tile.content.type];
       const spec = PBR_MATERIAL_SPECS[mod.pbrKey];
       const isBridge = mod.isRoadSystem && tile.terrain === 'water';
-      this._tileObjEl.textContent = isBridge ? '跨河鋼構大橋' : mod.label;
+      const resKey = mod.isBuildingSystem ? `${tile.content.type}_${(tile.content.variant ?? 0) % 3}` : null;
+      const resSpec = resKey ? RESIDENTIAL_SPECS[resKey] : null;
+      this._tileObjEl.textContent = resSpec
+        ? `${resSpec.label} (Lv${resSpec.level})`
+        : isBridge
+          ? '跨河鋼構大橋'
+          : mod.label;
       this._tileRotEl.textContent = mod.isRoadSystem
         ? `自動拼接 / ${isBridge ? '橋墩+護欄+路燈' : '人行道+街景'}`
-        : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
-      this._tileDescEl.textContent = mod.description;
+        : resSpec
+          ? `${(tile.content.rotation ?? 0) * 90}° / 變體 ${['A', 'B', 'C'][resSpec.variant]}`
+          : `${(tile.content.rotation ?? 0) * 90}° / ${mod.partsCount} 構件`;
+      this._tileDescEl.textContent = resSpec ? resSpec.description : mod.description;
       this._renderChannelBadges(spec);
     } else {
       this._tileObjEl.textContent = '空地';
@@ -434,6 +453,10 @@ export class UIManager {
     if (this._buildBtn) this._buildBtn.classList.toggle('active', tool === TOOL_TYPES.BUILD);
     if (this._demolishBtn) this._demolishBtn.classList.toggle('active', tool === TOOL_TYPES.DEMOLISH);
     if (this._rotBtn) this._rotBtn.textContent = `旋轉 ${this.state.buildRotation * 90}° (R)`;
+    if (this._variantBtn) {
+      const vLabels = { '-1': '變體: 自動', '0': '變體: A', '1': '變體: B', '2': '變體: C' };
+      this._variantBtn.textContent = vLabels[String(this.state.buildVariant)] || '變體: 自動';
+    }
 
     if (this._swatchBtns) {
       for (const [id, btn] of this._swatchBtns.entries()) {

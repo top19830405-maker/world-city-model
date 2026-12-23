@@ -25,6 +25,48 @@ export const PBR_PALETTE_ITEMS = Object.freeze([
     partsCount: 16,
   },
   {
+    id: 'res_lv1',
+    pbrKey: 'nightWindows',
+    pbrOptions: { occupancy: 0.65 },
+    isBuildingSystem: true,
+    supportsVariants: true,
+    label: '住宅 Lv1（透天別墅）',
+    shortLabel: '住宅 Lv1',
+    height: 2.1,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '3 種獨棟／連棟透天別墅變體：斜屋頂瓦片、一樓鐵捲門、陽台欄杆、冷氣機、雨遮與庭院樹叢',
+    partsCount: 11,
+  },
+  {
+    id: 'res_lv2',
+    pbrKey: 'nightWindows',
+    pbrOptions: { occupancy: 0.65 },
+    isBuildingSystem: true,
+    supportsVariants: true,
+    label: '住宅 Lv2（中層公寓）',
+    shortLabel: '住宅 Lv2',
+    height: 3.7,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '3 種 5～6 層公寓華廈變體：騎樓柱廊、鐵捲門、多層陽台、冷氣機、屋頂水塔與曬衣架',
+    partsCount: 14,
+  },
+  {
+    id: 'res_lv3',
+    pbrKey: 'nightWindows',
+    pbrOptions: { occupancy: 0.65 },
+    isBuildingSystem: true,
+    supportsVariants: true,
+    label: '住宅 Lv3（景觀塔樓）',
+    shortLabel: '住宅 Lv3',
+    height: 6.3,
+    uvTileU: 2.0,
+    uvTileV: 2.0,
+    description: '3 種 11～13 層高層住宅塔樓變體：柱廊基座、交錯玻璃陽台、空中花園與避雷針航空紅燈',
+    partsCount: 16,
+  },
+  {
     id: 'pbr_asphalt',
     pbrKey: 'asphalt',
     pbrOptions: { marked: true },
@@ -479,7 +521,7 @@ export class GridInteractionSystem {
     };
 
     for (const item of PBR_PALETTE_ITEMS) {
-      if (item.isRoadSystem) continue;
+      if (item.isRoadSystem || item.isBuildingSystem) continue;
       const layers = buildModuleGeometryLayers(item.id);
       const pbrMat = this.textures.getPBRMaterial(item.pbrKey, item.pbrOptions);
 
@@ -858,15 +900,25 @@ export class GridInteractionSystem {
       if (!tile.buildable && !spec.allowWater) return;
 
       const before = tile.content ? { ...tile.content } : null;
+      const resolvedVariant = spec.supportsVariants
+        ? this.state.buildVariant >= 0
+          ? this.state.buildVariant % 3
+          : (gx * 7 + gz * 13) % 3
+        : 0;
       const next = {
         type: itemId,
-        variant: 0,
+        variant: resolvedVariant,
         rotation: this.state.buildRotation,
-        level: 1,
+        level: itemId.endsWith('lv3') ? 3 : itemId.endsWith('lv2') ? 2 : 1,
       };
 
       // Skip exact no-op repainting
-      if (before && before.type === next.type && before.rotation === next.rotation) {
+      if (
+        before &&
+        before.type === next.type &&
+        before.rotation === next.rotation &&
+        (before.variant ?? 0) === next.variant
+      ) {
         return;
       }
 
@@ -1080,24 +1132,43 @@ export class GridInteractionSystem {
       placements.push({ gx: 23, gz, type: 'road', rotation: 0 });
     }
 
-    // North-shore pedestrian sidewalk strip & 4 hero PBR buildings
+    // North-shore pedestrian sidewalk strip & showcase of Day 2 PBR + Day 4 all 9 Residential variants!
     placements.push(
-      { gx: 20, gz: frontGz - 1, type: 'pbr_brick', rotation: 0 },
-      { gx: 21, gz: frontGz - 1, type: 'pbr_sidewalk', rotation: 0 },
-      { gx: 22, gz: frontGz - 1, type: 'pbr_concrete', rotation: 0 },
-      { gx: 24, gz: frontGz - 1, type: 'pbr_glass', rotation: 0 },
-      { gx: 25, gz: frontGz - 1, type: 'pbr_sidewalk', rotation: 0 },
-      { gx: 26, gz: frontGz - 1, type: 'pbr_night_windows', rotation: 0 }
+      { gx: 19, gz: frontGz - 1, type: 'res_lv1', variant: 0, rotation: 0 },
+      { gx: 20, gz: frontGz - 1, type: 'res_lv1', variant: 1, rotation: 0 },
+      { gx: 21, gz: frontGz - 1, type: 'res_lv1', variant: 2, rotation: 0 },
+      { gx: 22, gz: frontGz - 1, type: 'res_lv2', variant: 0, rotation: 0 },
+      { gx: 24, gz: frontGz - 1, type: 'res_lv2', variant: 1, rotation: 0 },
+      { gx: 25, gz: frontGz - 1, type: 'res_lv2', variant: 2, rotation: 0 },
+      { gx: 26, gz: frontGz - 1, type: 'res_lv3', variant: 0, rotation: 0 },
+      { gx: 27, gz: frontGz - 1, type: 'res_lv3', variant: 1, rotation: 0 },
+      // Second row behind avenue: Lv3-2 + Day 2 PBR reference towers
+      { gx: 22, gz: frontGz - 2, type: 'res_lv3', variant: 2, rotation: 0 },
+      { gx: 24, gz: frontGz - 2, type: 'pbr_glass', variant: 0, rotation: 0 },
+      { gx: 20, gz: frontGz - 2, type: 'pbr_brick', variant: 0, rotation: 0 },
+      { gx: 26, gz: frontGz - 2, type: 'pbr_concrete', variant: 0, rotation: 0 }
     );
 
-    if (recordHistory) this.state.history.beginBatch('載入道路與 PBR 示範區');
+    if (recordHistory) this.state.history.beginBatch('載入道路與住宅示範區');
     for (const p of placements) {
       const tile = this.state.getTile(p.gx, p.gz);
       const spec = PBR_PALETTE_MAP[p.type];
       if (!tile || (!tile.buildable && !(spec && spec.allowWater))) continue;
       const before = tile.content ? { ...tile.content } : null;
-      const next = { type: p.type, variant: 0, rotation: p.rotation, level: 1 };
-      if (before && before.type === next.type && before.rotation === next.rotation) continue;
+      const next = {
+        type: p.type,
+        variant: p.variant ?? 0,
+        rotation: p.rotation,
+        level: p.type.endsWith('lv3') ? 3 : p.type.endsWith('lv2') ? 2 : 1,
+      };
+      if (
+        before &&
+        before.type === next.type &&
+        before.rotation === next.rotation &&
+        (before.variant ?? 0) === next.variant
+      ) {
+        continue;
+      }
       const cmd = {
         label: `示範區 ${spec.shortLabel}`,
         do: () => this.state.setTileContent(p.gx, p.gz, next),

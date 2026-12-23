@@ -21,6 +21,7 @@ function bootstrap() {
 
   const world = new WorldManager(engine, state, textures);
   const buildings = new BuildingManager(engine, state, textures);
+  buildings.rebuildAll();
   const agents = new AgentManager(engine, state, textures);
   const weather = new WeatherManager(engine, state);
   const audio = new AudioManager(state);

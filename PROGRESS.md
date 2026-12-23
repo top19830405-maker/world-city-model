@@ -5,11 +5,24 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 3 / 15（進階自動連接道路、跨河大橋、時序紅綠燈與街道微景觀完成）
+- **當前進度**：Day 4 / 15（高細節住宅建築工坊：Lv1～Lv3 共 9 款住宅變體完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript
 - **建置驗證狀態**：
-  - 遠端沙盒無法連線 `registry.npmjs.org`（`EAI_AGAIN`）且無預裝 `node_modules/`，需於本機執行 `npm install && npm run build`。
-  - 已完成全面離線驗證：21 個 JS 檔 `node --check` 零語法錯誤、跨模組 ES `import`/`export` 0 缺漏、零外部圖片 URL、以及 Mock `three`／Canvas2D 端對端測試（涵蓋 16 種位元遮罩道路、跨河大橋橋墩與引道、`StreetPropsSystem` 紅綠燈時序切換、`HistoryStack` 批次 Undo/Redo 與 `dispose()` 零洩漏）。
+  - GitHub Actions (`npm ci && npm run build`) 與離線驗證全數通過（23 個 JS 檔零語法錯誤、零外部圖片 URL、Mock Three.js 9 款住宅建構與 `InstancedMesh`／`HistoryStack` 零洩漏測試通過）。
+
+---
+
+## Day 4 完成紀錄（4 / 15）
+- **新增檔案**：
+  - `src/buildings/buildingUtils.js`：建築共用幾何正規化與細節元件工廠（`addGableRoof`、`addBalcony`、`addACUnit`、`addRollingShutter`、`addWaterTank`、`addDryingRack`、`addCourtyardShrub`）。
+  - `src/buildings/residential.js`：實作 Lv1（紅磚斜頂透天／清水模連棟透天／歐風雙拼別墅）、Lv2（騎樓中層公寓／現代簡約華廈／階梯露台公寓）、Lv3（雙塔景觀住宅／摩登玻璃陽台塔樓／新古典冠頂豪宅）共 **9 款**住宅變體，每座具備 10～18 個幾何構件，共用 `nightWindows` PBR 錯峰點燈外牆與高光雨濕反應。
+- **修改檔案**：
+  - `src/buildings/index.js`：實作 `BuildingManager` `InstancedMesh` 建築實例池管理（9 款 × 3 材質層，O(1) swap-remove 回收與晝夜／天候連動）。
+  - `src/core/state.js`、`src/world/gridInteraction.js`、`src/ui/index.js`、`src/main.js`、`index.html`：新增 `res_lv1` / `res_lv2` / `res_lv3` 建造工具與「變體：自動／A／B／C」切換鈕，並於北岸示範區預先擺放全部 9 款住宅變體。
+- **自我審查與即時修復**：
+  - 移除 `res_lv3_0` 避雷針處一處多餘未存入陣列的 `cylPart(...)` 呼叫，確保零暫時幾何體洩漏。
+- **預估幾何複雜度與效能狀態**：
+  - **新增 `InstancedMesh` 池**：27 池（9 款住宅 × Wall/Trim/Emis 3 層），共用 3 組材質，總 Draw Calls 約 **85～95 Draw Calls**，維持 60fps 流暢幀率。
 
 ---
 

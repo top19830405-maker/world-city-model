@@ -1,8 +1,13 @@
 import * as THREE from 'three';
+import { LAND_LEVEL, gridToWorld } from '../world/terrain.js';
+import { RESIDENTIAL_SPECS, buildResidentialModelLayers } from './residential.js';
+
+const MAX_INSTANCES_PER_MODEL = 512;
 
 /**
- * Building Manager: coordinates residential, commercial, neon signage,
- * industrial, construction scaffolds, and 5 signature landmarks (Days 4–7, 13).
+ * Building Manager: coordinates residential (Day 4), commercial & neon signage (Day 5),
+ * industrial (Day 6), construction scaffolds (Day 13), and 5 signature landmarks (Day 7).
+ * Uses InstancedMesh pools per variant with O(1) swap-remove and shared PBR materials.
  */
 export class BuildingManager {
   constructor(engine, state, textures) {
@@ -13,6 +18,225 @@ export class BuildingManager {
     this.root = new THREE.Group();
     this.root.name = 'BuildingsRoot';
     this.engine.scene.add(this.root);
+
+    this._disposables = [];
+    this._unsubs = [];
+    this._pools = new Map(); // modelId -> { spec, wall, trim, emis, slots, tileToSlot }
+
+    // Reusable scratch math objects
+    this._tmpMatrix = new THREE.Matrix4();
+    this._tmpPos = new THREE.Vector3();
+    this._tmpQuat = new THREE.Quaternion();
+    this._tmpScale = new THREE.Vector3(1, 1, 1);
+    this._tmpEuler = new THREE.Euler();
+    this._nightFactor = this.state.nightFactor ?? 0;
+
+    this._initSharedMaterials();
+    this._initResidentialPools();
+    this._bindEvents();
+
+    this._unsubs.push(this.state.registerDayNightReceiver(this));
+    this._unsubs.push(this.state.registerWeatherReceiver(this));
+
+    // Sync any buildings already placed in state.grid at startup
+    this.rebuildAll();
+  }
+
+  _initSharedMaterials() {
+    this._trimMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.65,
+      metalness: 0.24,
+    });
+    this._emisMat = new THREE.MeshStandardMaterial({
+      color: 0xffdca0,
+      emissive: new THREE.Color(0xffbe5c),
+      emissiveIntensity: 0.22,
+      roughness: 0.2,
+      metalness: 0.1,
+    });
+    this._disposables.push(this._trimMat, this._emisMat);
+  }
+
+  _initResidentialPools() {
+    const wallMat = this.textures.getPBRMaterial('nightWindows', { occupancy: 0.65 });
+
+    for (const [modelId, spec] of Object.entries(RESIDENTIAL_SPECS)) {
+      const layers = buildResidentialModelLayers(modelId);
+      const pool = {
+        spec,
+        wall: null,
+        trim: null,
+        emis: null,
+        slots: [],
+        tileToSlot: new Map(),
+      };
+
+      if (layers.wallGeo) {
+        const inst = new THREE.InstancedMesh(layers.wallGeo, wallMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Wall`;
+        inst.count = 0;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.wall = inst;
+        this._disposables.push(layers.wallGeo);
+      }
+
+      if (layers.trimGeo) {
+        const inst = new THREE.InstancedMesh(layers.trimGeo, this._trimMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Trim`;
+        inst.count = 0;
+        inst.castShadow = true;
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.trim = inst;
+        this._disposables.push(layers.trimGeo);
+      }
+
+      if (layers.emisGeo) {
+        const inst = new THREE.InstancedMesh(layers.emisGeo, this._emisMat, MAX_INSTANCES_PER_MODEL);
+        inst.name = `Inst_${modelId}_Emis`;
+        inst.count = 0;
+        inst.castShadow = false;
+        inst.receiveShadow = false;
+        inst.frustumCulled = false;
+        this.root.add(inst);
+        pool.emis = inst;
+        this._disposables.push(layers.emisGeo);
+      }
+
+      this._pools.set(modelId, pool);
+    }
+  }
+
+  _bindEvents() {
+    this._unsubs.push(
+      this.state.events.on('grid:tileChanged', ({ gx, gz, prev, next }) => {
+        this._syncTile(gx, gz, prev, next);
+      }),
+      this.state.events.on('state:loaded', () => this.rebuildAll())
+    );
+  }
+
+  _resolveModelId(content) {
+    if (!content || !content.type) return null;
+    if (!content.type.startsWith('res_lv')) return null;
+    const variant = ((content.variant ?? 0) % 3 + 3) % 3;
+    const candidate = `${content.type}_${variant}`;
+    return this._pools.has(candidate) ? candidate : null;
+  }
+
+  _syncTile(gx, gz, prev, next) {
+    const key = `${gx},${gz}`;
+    const prevId = this._resolveModelId(prev);
+    const nextId = this._resolveModelId(next);
+
+    if (prevId && this._pools.has(prevId)) {
+      this._removeSlot(this._pools.get(prevId), key);
+    }
+    if (nextId && this._pools.has(nextId)) {
+      this._upsertSlot(this._pools.get(nextId), key, gx, gz, next.rotation ?? 0);
+    }
+  }
+
+  _writeMatrix(pool, idx, gx, gz, rotation) {
+    const wp = gridToWorld(gx, gz, this.state.gridSize, this.state.tileSize);
+    this._tmpPos.set(wp.x, LAND_LEVEL, wp.z);
+    this._tmpEuler.set(0, rotation * (Math.PI * 0.5), 0);
+    this._tmpQuat.setFromEuler(this._tmpEuler);
+    this._tmpScale.set(1, 1, 1);
+    this._tmpMatrix.compose(this._tmpPos, this._tmpQuat, this._tmpScale);
+
+    if (pool.wall) {
+      pool.wall.setMatrixAt(idx, this._tmpMatrix);
+      pool.wall.instanceMatrix.needsUpdate = true;
+    }
+    if (pool.trim) {
+      pool.trim.setMatrixAt(idx, this._tmpMatrix);
+      pool.trim.instanceMatrix.needsUpdate = true;
+    }
+    if (pool.emis) {
+      pool.emis.setMatrixAt(idx, this._tmpMatrix);
+      pool.emis.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  _upsertSlot(pool, key, gx, gz, rotation) {
+    let idx = pool.tileToSlot.get(key);
+    if (idx === undefined) {
+      if (pool.slots.length >= MAX_INSTANCES_PER_MODEL) return;
+      idx = pool.slots.length;
+      pool.slots.push({ key, gx, gz, rotation });
+      pool.tileToSlot.set(key, idx);
+      const count = pool.slots.length;
+      if (pool.wall) pool.wall.count = count;
+      if (pool.trim) pool.trim.count = count;
+      if (pool.emis) pool.emis.count = count;
+    } else {
+      pool.slots[idx].rotation = rotation;
+    }
+    this._writeMatrix(pool, idx, gx, gz, rotation);
+  }
+
+  _removeSlot(pool, key) {
+    const idx = pool.tileToSlot.get(key);
+    if (idx === undefined) return;
+    const lastIdx = pool.slots.length - 1;
+    pool.tileToSlot.delete(key);
+
+    if (idx !== lastIdx) {
+      const moved = pool.slots[lastIdx];
+      pool.slots[idx] = moved;
+      pool.tileToSlot.set(moved.key, idx);
+      this._writeMatrix(pool, idx, moved.gx, moved.gz, moved.rotation);
+    }
+
+    pool.slots.pop();
+    const count = pool.slots.length;
+    if (pool.wall) pool.wall.count = count;
+    if (pool.trim) pool.trim.count = count;
+    if (pool.emis) pool.emis.count = count;
+  }
+
+  rebuildAll() {
+    for (const pool of this._pools.values()) {
+      pool.slots.length = 0;
+      pool.tileToSlot.clear();
+      if (pool.wall) pool.wall.count = 0;
+      if (pool.trim) pool.trim.count = 0;
+      if (pool.emis) pool.emis.count = 0;
+    }
+
+    const N = this.state.gridSize;
+    for (let gz = 0; gz < N; gz++) {
+      for (let gx = 0; gx < N; gx++) {
+        const cell = this.state.grid[gz][gx];
+        if (cell && cell.content) {
+          const id = this._resolveModelId(cell.content);
+          if (id) {
+            this._upsertSlot(this._pools.get(id), `${gx},${gz}`, gx, gz, cell.content.rotation ?? 0);
+          }
+        }
+      }
+    }
+  }
+
+  onDayNightUpdate({ nightFactor = 0 }) {
+    this._nightFactor = nightFactor;
+    this.textures.updateEnvironment({ nightFactor });
+    if (this._emisMat) {
+      this._emisMat.emissiveIntensity = 0.22 + nightFactor * 2.45;
+    }
+  }
+
+  onWeatherUpdate({ wetness = 0 }) {
+    this.textures.updateEnvironment({ wetness });
+    if (this._trimMat) {
+      this._trimMat.roughness = THREE.MathUtils.lerp(0.65, 0.26, wetness);
+    }
   }
 
   update(_delta, _elapsed) {
@@ -20,6 +244,27 @@ export class BuildingManager {
   }
 
   dispose() {
+    for (const unsub of this._unsubs) {
+      if (typeof unsub === 'function') unsub();
+    }
+    this._unsubs.length = 0;
+
+    for (const pool of this._pools.values()) {
+      pool.slots.length = 0;
+      pool.tileToSlot.clear();
+      if (pool.wall) this.root.remove(pool.wall);
+      if (pool.trim) this.root.remove(pool.trim);
+      if (pool.emis) this.root.remove(pool.emis);
+    }
+    this._pools.clear();
+
+    for (const item of this._disposables) {
+      if (item && typeof item.dispose === 'function') {
+        item.dispose();
+      }
+    }
+    this._disposables.length = 0;
+
     this.engine.scene.remove(this.root);
   }
 }
