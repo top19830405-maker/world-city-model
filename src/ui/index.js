@@ -180,6 +180,43 @@ export class UIManager {
     });
     this._sfxMuteBtn.classList.add('active');
 
+    this._flagshipBtn = this._makeBtn('旗艦都會', () => this.state.events.emit('ui:loadFlagshipCity'));
+
+    const camModes = [
+      { id: 'orbit', label: '軌道' },
+      { id: 'cinematic', label: '空拍' },
+      { id: 'follow', label: '列車' },
+      { id: 'street', label: '街頭' },
+    ];
+    this._camModeBtns = new Map();
+    for (const cm of camModes) {
+      const btn = this._makeBtn(cm.label, () => this.state.setCameraMode(cm.id));
+      if (this.state.cameraMode === cm.id) btn.classList.add('active');
+      this._camModeBtns.set(cm.id, btn);
+    }
+    this.state.events.on('camera:modeChanged', ({ mode }) => {
+      for (const [id, btn] of this._camModeBtns.entries()) {
+        btn.classList.toggle('active', id === mode);
+      }
+    });
+
+    this._exportBtn = this._makeBtn('匯出 JSON', () => this.state.events.emit('ui:exportSave'));
+    const importInput = document.createElement('input');
+    importInput.type = 'file';
+    importInput.accept = '.json,application/json';
+    importInput.style.display = 'none';
+    importInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      this.state.events.emit('ui:importSave', text);
+      importInput.value = '';
+    });
+    this._importBtn = this._makeBtn('匯入 JSON', () => importInput.click());
+    this._screenshotBtn = this._makeBtn('截圖 (H)', () =>
+      this.state.events.emit('ui:toggleScreenshotMode')
+    );
+
     topRow.append(
       this._inspectBtn,
       this._buildBtn,
@@ -192,7 +229,15 @@ export class UIManager {
       this._makeDivider(),
       this._gridBtn,
       this._showcaseBtn,
+      this._flagshipBtn,
       this._clearBtn,
+      this._makeDivider(),
+      ...this._camModeBtns.values(),
+      this._makeDivider(),
+      this._exportBtn,
+      this._importBtn,
+      importInput,
+      this._screenshotBtn,
       this._makeDivider(),
       this._ambientMuteBtn,
       this._sfxMuteBtn

@@ -4,7 +4,7 @@
 
 ---
 
-## 15 天開發計畫（14 / 15）
+## 15 天開發計畫（15 / 15）
 
 - [x] **Day 1：48×48 多層次河岸地形、物理天空與阻尼鏡頭系統**
   - **目標檔案**：`src/world/terrain.js`、`src/world/river.js`、`src/world/index.js`、`src/core/cameraController.js`、`src/ui/perfMonitor.js`、`src/core/engine.js`
@@ -76,7 +76,7 @@
   - **核心內容**：完全使用 Web Audio API 程式化合成（零外部音檔），依相機高度與當前天氣即時混音：低空車流與鳥鳴、高空微風、暴雨自動切入雨聲白噪濾波與閃電後的延遲低頻雷鳴、夜間蟲鳴；加上建造、拆除、收稅金幣、高架列車呼嘯與建築升級音效，於 HUD 提供獨立「環境音／音效」靜音開關。
   - **驗收標準**：首次點擊後自動解鎖 AudioContext；拉近／拉遠鏡頭與切換天氣時音景平滑過渡；獨立靜音開關即時生效且無爆音。
 
-- [ ] **Day 15：旗艦級大型示範都會、三重視角漫遊與 60fps 終極調校**
+- [x] **Day 15：旗艦級大型示範都會、三重視角漫遊與 60fps 終極調校**
   - **目標檔案**：`src/world/flagshipCity.js`、`src/core/cameraModes.js`、`src/core/saveManager.js`、`src/ui/screenshotMode.js`、`src/main.js`
   - **核心內容**：內建「一鍵載入繁華旗艦城市」（完整佈局河岸夜景、摩天輪、棒球場、竹節高塔、斜張橋、高架捷運、商辦霓虹大道與櫻花公園）；新增三種觀賞視角切換（電影級自動空拍巡航、跟隨列車／車輛視角、WASD 第一人稱街頭漫步視角）、隱藏 UI 截圖模式、LocalStorage 自動存檔與 JSON 匯出／匯入，並完成全系統 Draw Call 與 60fps 效能終極調校。
   - **驗收標準**：一鍵載入旗艦都會畫面震撼、全功能零報錯；三種攝影機視角平滑切換無穿地；JSON 存讀檔 100% 還原城市；旗艦都會場景下維持 ≤ 250 Draw Calls 與流暢幀率。

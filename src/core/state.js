@@ -164,6 +164,13 @@ export class GameState {
     };
   }
 
+  setCameraMode(mode) {
+    if (!Object.values(CAMERA_MODES).includes(mode)) return;
+    if (this.cameraMode === mode) return;
+    this.cameraMode = mode;
+    this.events.emit('camera:modeChanged', { mode });
+  }
+
   getWeatherInfo() {
     return {
       weather: this.weather,

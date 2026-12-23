@@ -369,3 +369,38 @@ body,
 .hidden {
   display: none !important;
 }
+
+/* Day 15: Clean HUD-Free Screenshot Mode */
+body.screenshot-mode .hud-top-left,
+body.screenshot-mode .hud-bottom,
+body.screenshot-mode .hud-right,
+body.screenshot-mode .perf-monitor,
+body.screenshot-mode #hud-layer > *:not(#screenshot-exit-pill) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.screenshot-exit-pill {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9999;
+  display: none;
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+body.screenshot-mode .screenshot-exit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+

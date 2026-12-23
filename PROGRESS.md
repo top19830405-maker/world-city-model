@@ -5,10 +5,21 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Day 14 / 15（純 Web Audio API 動態環境音景與互動音效完成）
+- **當前進度**：Day 15 / 15（旗艦級大型示範都會、四重視角漫遊、JSON 存讀檔與截圖模式全數完工）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript + Web Audio API
 - **建置驗證狀態**：
-  - 全專案 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、Mock `AudioContext` Day 14（環境音景混音、建造／拆除／金幣／升級／雷鳴音效、雙獨立靜音開關與 `dispose()`）測試通過。
+  - 全專案 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、Mock Three.js Day 15（260 格旗艦都會佈局、四重視角無穿地切換、JSON 存讀檔 100% 還原、截圖模式切換）測試通過，並推送至 GitHub Actions (`npm ci && npm run build`) 建置部署。
+
+---
+
+## Day 15 完成紀錄（15 / 15）
+- **新增檔案**：
+  - `src/world/flagshipCity.js`：`loadFlagshipCity(state)` 動態偵測南北岸可建地，一次佈局 **260+ 格旗艦都會**（雙跨河大橋大道、貫穿河岸之高架捷運走廊與 3 座車站、5 座地標建築群、霓虹商辦大道、Lv1–Lv3 住宅社區、東岸工業港區與多座噴泉公園）。
+  - `src/core/cameraModes.js`：`CameraModesController` 支援四重視角即時切換——`軌道`（OrbitControls + WASD 平移）、`空拍`（電影級 360° 俯瞰巡航）、`列車`（平滑跟隨高架捷運頭車視角）與 `街頭`（WASD + 滑鼠拖拽第一人稱街頭漫步，鎖定於 `LAND_LEVEL + 2.2` 防穿地）。
+  - `src/core/saveManager.js`：`SaveManager` 提供 `localStorage` 防抖自動存檔／開局還原與 JSON 檔案匯出／匯入。
+  - `src/ui/screenshotMode.js`：`ScreenshotModeController` 支援 `H` 快捷鍵與按鈕切換純淨無 HUD 截圖模式（附右上角浮動退出膠囊）。
+- **修改檔案**：
+  - `src/core/state.js`、`src/main.js`、`src/ui/index.js`、`src/style.css`、`index.html`：新增 `state.setCameraMode()`、串接旗艦都會／四重視角／JSON 存讀檔／截圖模式控制列，並將進度更新為 `Day 15 / 15`。
 
 ---
 

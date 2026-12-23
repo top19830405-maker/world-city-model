@@ -9,6 +9,10 @@ import { WeatherManager } from './weather/index.js';
 import { AudioManager } from './audio/index.js';
 import { UIManager } from './ui/index.js';
 import { EconomySystem } from './core/economy.js';
+import { CameraModesController } from './core/cameraModes.js';
+import { SaveManager } from './core/saveManager.js';
+import { ScreenshotModeController } from './ui/screenshotMode.js';
+import { loadFlagshipCity } from './world/flagshipCity.js';
 
 function bootstrap() {
   const canvas = document.getElementById('city-canvas');
@@ -21,6 +25,9 @@ function bootstrap() {
   const textures = new TextureFactory();
 
   const world = new WorldManager(engine, state, textures);
+  const saveManager = new SaveManager(state);
+  saveManager.restoreFromLocalStorage();
+
   const buildings = new BuildingManager(engine, state, textures);
   buildings.rebuildAll();
   const agents = new AgentManager(engine, state, textures);
@@ -28,13 +35,33 @@ function bootstrap() {
   const weather = new WeatherManager(engine, state);
   const audio = new AudioManager(state);
   const economy = new EconomySystem(state);
+  const cameraModes = new CameraModesController(engine, state, agents);
+  const screenshotMode = new ScreenshotModeController(state);
   const ui = new UIManager(engine, state, textures);
+
+  state.events.on('ui:loadFlagshipCity', () => {
+    loadFlagshipCity(state, { recordHistory: true });
+    buildings.rebuildAll();
+    agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
+    saveManager.saveToLocalStorage();
+  });
+  state.events.on('ui:exportSave', () => saveManager.exportToFile());
+  state.events.on('ui:importSave', (jsonText) => {
+    try {
+      saveManager.importFromJSONString(jsonText);
+      buildings.rebuildAll();
+      agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
+    } catch (err) {
+      console.error('匯入存檔失敗:', err);
+    }
+  });
 
   engine.registerUpdatable(world);
   engine.registerUpdatable(buildings);
   engine.registerUpdatable(agents);
   engine.registerUpdatable(weather);
   engine.registerUpdatable(economy);
+  engine.registerUpdatable(cameraModes);
   engine.registerUpdatable({
     update: (delta) => audio.update(delta, engine.camera.position.y),
   });
@@ -52,7 +79,11 @@ function bootstrap() {
     weather,
     audio,
     economy,
+    cameraModes,
+    saveManager,
+    screenshotMode,
     ui,
+    loadFlagshipCity: () => state.events.emit('ui:loadFlagshipCity'),
   };
 }
 
