@@ -46,6 +46,7 @@ function bootstrap() {
   world.elevatedRail.rebuild();
   world.parks.rebuild();
   world.streetProps.rebuild();
+  world.streetscapeDecor.rebuild();
 
   const buildings = new BuildingManager(engine, state, textures);
   buildings.rebuildAll();
@@ -62,6 +63,7 @@ function bootstrap() {
   const economyCharts = new EconomyChartsWidget(state);
   const autoPlanner = new AutoPlannerSystem(state, () => {
     buildings.rebuildAll();
+    world.streetscapeDecor.rebuild();
     minimap.redraw();
   });
   const photoStudio = new PhotoStudioController(engine, state);
@@ -75,6 +77,7 @@ function bootstrap() {
     world.elevatedRail.rebuild();
     world.parks.rebuild();
     world.streetProps.rebuild();
+    world.streetscapeDecor.rebuild();
     buildings.rebuildAll();
     agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
     agents.traffic.rebuildNetwork();

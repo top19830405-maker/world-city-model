@@ -12,13 +12,14 @@ import { HarborLighthouseSystem } from './harborLighthouse.js';
 import { WaterShowSystem } from './waterShow.js';
 import { CableCarSystem } from './cableCar.js';
 import { ContainerPortSystem } from './containerPort.js';
+import { StreetscapeDecorSystem } from './streetscapeDecor.js';
 import { GridInteractionSystem } from './gridInteraction.js';
 
 /**
- * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
+ * World Manager: coordinates 152x152 multi-tiered riverside terrain, animated river,
  * auto-connecting bitmask roads, cross-river bridges, elevated metro rails,
  * park fountains, wind-swaying cherry blossoms, riverwalk boardwalk, harbor lighthouse,
- * musical water fountain show, cross-river cable car, container port, and street props.
+ * musical water fountain show, cross-river cable car, container port, streetscape decor, and street props.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -42,6 +43,7 @@ export class WorldManager {
     this.waterShow = new WaterShowSystem(engine, state);
     this.cableCar = new CableCarSystem(engine, state);
     this.containerPort = new ContainerPortSystem(engine, state);
+    this.streetscapeDecor = new StreetscapeDecorSystem(engine, state);
     this.streetProps = new StreetPropsSystem(engine, state);
     this.gridInteraction = new GridInteractionSystem(engine, state, textures);
 
@@ -59,6 +61,7 @@ export class WorldManager {
     this.elevatedRail.rebuild();
     this.parks.rebuild();
     this.streetProps.rebuild();
+    this.streetscapeDecor.rebuild();
 
     this._unsubGridToggle = this.state.events.on('ui:toggleGrid', (visible) => {
       this.terrain.setGridVisible(visible);
@@ -79,6 +82,7 @@ export class WorldManager {
 
   dispose() {
     if (this._unsubGridToggle) this._unsubGridToggle();
+    this.streetscapeDecor.dispose();
     this.containerPort.dispose();
     this.cableCar.dispose();
     this.waterShow.dispose();

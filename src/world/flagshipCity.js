@@ -2,11 +2,15 @@ import { PBR_PALETTE_MAP } from './gridInteraction.js';
 import { getRiverCenterGz, getRiverHalfWidth } from './terrain.js';
 
 /**
- * 10x Scale Megacity Layout (152x152 = 23,104 tiles, ~2,800+ active urban structures).
- * Builds a sprawling dual-bank metropolis with 6 cross-river bridges, 2 elevated metro
- * corridors with 10 stations, 4 neon skyscraper downtown cores, 15+ signature landmarks,
- * dense Lv1-Lv3 residential districts, east-bank industrial ports, and waterfront parks.
- * Uses silent batch writes + single final rebuild event for instant <30ms loading.
+ * 10x Scale Organic 7-District Metropolis (152x152 = 23,104 tiles).
+ * Replaces monotonous uniform grids with distinct, breathing urban neighborhoods:
+ *  1. North-Center Financial CBD (staggered neon skyscrapers + pocket night-market plazas)
+ *  2. South-Center Cultural & Waterfront Entertainment District (Ferris wheel, museum, stadium, boutiques)
+ *  3. West-Bank Garden Suburbs (low/mid-rise cottages & townhouses broken up by lush greenbelts)
+ *  4. North-West Midtown Mixed-Use (varied residential towers + corner shops + avenue groves)
+ *  5. East-Bank Heavy Industrial & Energy Complex (Power Plants, Refineries, Steel Mills, Sawtooth Factories, Logistics)
+ *  6. Waterfront Greenbelt Promenades & Fountain Plazas
+ *  7. Dual Elevated Metro Corridors & 6 Cross-River Grand Bridges
  */
 export function loadFlagshipCity(state, { recordHistory = true } = {}) {
   if (!state) return 0;
@@ -23,7 +27,12 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     placements.push({ gx, gz, type, variant, rotation });
   };
 
-  // Compute safe global north & south waterfront boulevard rows outside river meander
+  // Smooth deterministic 2D pseudo-noise for organic district edges & breathing pocket parks
+  const hash2D = (x, z) => {
+    const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  };
+
   let minNorthBank = gs;
   let maxSouthBank = 0;
   for (let gx = 12; gx <= gs - 12; gx++) {
@@ -38,7 +47,7 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
   const westEdge = 16;
   const eastEdge = gs - 17;
 
-  // 1. Six Grand East-West Avenues (3 on North Bank, 3 on South Bank)
+  // 1. Grand East-West Avenues
   const ewRows = [
     northBoulevardGz,
     northBoulevardGz - 8,
@@ -55,7 +64,7 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     }
   }
 
-  // 2. Six Cross-River North-South Grand Avenues (auto-spawns 6 multi-span Cross-River Bridges!)
+  // 2. Six Cross-River Grand Bridges
   const crossRiverCols = [
     Math.round(gs * 0.2),
     Math.round(gs * 0.32),
@@ -70,14 +79,10 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     }
   }
 
-  // Secondary feeder streets between main avenues
+  // Secondary neighborhood feeder roads
   for (let gx = westEdge + 6; gx <= eastEdge - 6; gx += 10) {
-    for (let gz = northBoulevardGz - 24; gz <= northBoulevardGz; gz++) {
-      addTile(gx, gz, 'road');
-    }
-    for (let gz = southBoulevardGz; gz <= southBoulevardGz + 24; gz++) {
-      addTile(gx, gz, 'road');
-    }
+    for (let gz = northBoulevardGz - 24; gz <= northBoulevardGz; gz++) addTile(gx, gz, 'road');
+    for (let gz = southBoulevardGz; gz <= southBoulevardGz + 24; gz++) addTile(gx, gz, 'road');
   }
 
   // 3. Dual Elevated Metro Corridors spanning the river with 10 stations
@@ -94,7 +99,7 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     }
   }
 
-  // 4. Signature Landmarks distributed across the 10x dual-bank skyline
+  // 4. Ten Signature Landmarks framing distinct districts
   const mid = Math.floor(gs * 0.5);
   const landmarkSpots = [
     [mid - 4, northBoulevardGz - 3, 'lm_bamboo_tower', 0],
@@ -112,49 +117,103 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     addTile(gx, gz, type, 0, rot);
   }
 
-  // 5. Dense Dual-Bank Urban Zoning (Commercial Downtowns, Residential Suburbs, Industrial Ports, Parks)
+  // 5. Organic 7-District Zoning with Open Pocket Plazas, Night-Market Alleys & Diverse Industrial Complexes
   const resTypes = ['res_lv1', 'res_lv2', 'res_lv3'];
   const comTypes = ['com_lv1', 'com_lv2', 'com_lv3'];
+  const indTypes = ['ind_factory', 'ind_logistics', 'ind_powerplant', 'ind_refinery', 'ind_steelmill'];
 
-  const populateBand = (zStart, zEnd, facingRot) => {
+  const populateDistrict = (zStart, zEnd, isNorth) => {
     for (let gx = westEdge + 1; gx <= eastEdge - 1; gx++) {
       for (let gz = zStart; gz <= zEnd; gz++) {
-        // Leave clean breathing alleys every 5th tile for visual readability & Draw Call balance
-        if ((gx % 5 === 0 && gz % 2 === 0) || occupied.has(`${gx},${gz}`)) continue;
+        if (occupied.has(`${gx},${gz}`)) continue;
 
-        const distFromCenter = Math.abs(gx - mid);
-        const nearWater = Math.abs(gz - northBoulevardGz) <= 5 || Math.abs(gz - southBoulevardGz) <= 5;
-        const hash = (gx * 31 + gz * 17) & 15;
+        const r = hash2D(gx, gz);
+        const r2 = hash2D(gx + 19, gz + 43);
+        const distX = Math.abs(gx - mid);
+        const depthFromWater = isNorth ? northBoulevardGz - gz : gz - southBoulevardGz;
+        const rot = Math.floor(r2 * 4);
+        const variant = Math.floor(r * 3);
 
-        if (hash === 0 && nearWater) {
-          addTile(gx, gz, 'park_fountain', 0, facingRot);
-        } else if (gx > gs * 0.72) {
-          // East-Bank Industrial Port & Logistics District
-          addTile(gx, gz, (gx + gz) % 2 === 0 ? 'ind_factory' : 'ind_logistics', 0, facingRot);
-        } else if (distFromCenter < gs * 0.16 && nearWater) {
-          // Central Neon Skyscraper CBD on both banks
-          const tier = distFromCenter < gs * 0.08 ? 2 : (gx + gz) % 3;
-          addTile(gx, gz, comTypes[tier], (gx + gz) % 3, facingRot);
-        } else if (distFromCenter < gs * 0.26 && (gx + gz) % 3 === 0) {
-          // Mid-ring Commercial Mixed-Use
-          addTile(gx, gz, comTypes[(gx + gz) % 2], (gx * 2 + gz) % 3, facingRot);
+        // Leave organic open breathing pockets (StreetscapeDecorSystem turns these into shade-tree groves,
+        // night-market kiosks, and industrial floodlight yards!)
+        if (r < 0.24) continue;
+
+        // Waterfront greenbelt plazas right along the boulevard
+        if (depthFromWater === 1 && r < 0.42) {
+          addTile(gx, gz, 'park_fountain', 0, isNorth ? 0 : 2);
+          continue;
+        }
+
+        // District A: East-Bank Heavy Industrial, Energy & Logistics Complex (5 distinct facility archetypes!)
+        if (gx > gs * 0.7) {
+          // Industrial yards need open space for pipe racks, floodlights & trucks
+          if (r < 0.36) continue;
+          let indType;
+          if (depthFromWater <= 6 && r > 0.74) indType = 'ind_powerplant';
+          else if (gx > gs * 0.78 && r > 0.56) indType = 'ind_refinery';
+          else if (r > 0.68) indType = 'ind_steelmill';
+          else if (r > 0.5) indType = 'ind_logistics';
+          else indType = 'ind_factory';
+          addTile(gx, gz, indType, 0, rot);
+          continue;
+        }
+
+        // District B: North-Center Financial Skyscraper CBD
+        if (isNorth && distX < gs * 0.17 && depthFromWater <= 14) {
+          if (r < 0.32) {
+            addTile(gx, gz, 'park_fountain', 0, 0);
+          } else {
+            const tier = distX < gs * 0.09 && depthFromWater <= 9 ? (r > 0.45 ? 2 : 1) : Math.floor(r2 * 3);
+            addTile(gx, gz, comTypes[tier], variant, rot);
+          }
+          continue;
+        }
+
+        // District C: South-Center Waterfront Culture & Boutique Shopping District
+        if (!isNorth && distX < gs * 0.16 && depthFromWater <= 11) {
+          if (r < 0.38) {
+            addTile(gx, gz, 'park_fountain', 0, 2);
+          } else {
+            const tier = r > 0.78 ? 2 : r > 0.48 ? 1 : 0;
+            addTile(gx, gz, comTypes[tier], variant, rot);
+          }
+          continue;
+        }
+
+        // District D: West-Bank Garden Suburbs (low-density cottages, townhouses & abundant parks)
+        if (gx < gs * 0.34) {
+          if (r < 0.34) continue; // Wide green garden courtyards
+          if (r > 0.91) {
+            addTile(gx, gz, 'park_fountain', 0, rot);
+          } else if (r > 0.84) {
+            addTile(gx, gz, 'com_lv1', variant, rot); // Corner neighborhood cafe/shop
+          } else {
+            const tier = r > 0.62 ? 1 : 0; // Mostly Lv1 cottages & Lv2 townhouses
+            addTile(gx, gz, resTypes[tier], variant, rot);
+          }
+          continue;
+        }
+
+        // District E: Mid-Ring Mixed-Use Residential & Commercial Neighborhoods
+        if (r > 0.92) {
+          addTile(gx, gz, 'park_fountain', 0, rot);
+        } else if (r > 0.78) {
+          addTile(gx, gz, comTypes[r > 0.86 ? 1 : 0], variant, rot);
         } else {
-          // Expansive Lv1-Lv3 Residential Neighborhoods
-          const tier = distFromCenter < gs * 0.22 ? 2 : distFromCenter < gs * 0.34 ? 1 : 0;
-          addTile(gx, gz, resTypes[tier], (gx + gz * 2) % 3, facingRot);
+          const tier = depthFromWater <= 10 && r > 0.55 ? 2 : r > 0.42 ? 1 : 0;
+          addTile(gx, gz, resTypes[tier], variant, rot);
         }
       }
     }
   };
 
-  populateBand(northBoulevardGz - 23, northBoulevardGz - 1, 0);
-  populateBand(southBoulevardGz + 1, southBoulevardGz + 23, 2);
+  populateDistrict(northBoulevardGz - 23, northBoulevardGz - 1, true);
+  populateDistrict(southBoulevardGz + 1, southBoulevardGz + 23, false);
 
   if (recordHistory && state.history) {
-    state.history.beginBatch('載入 10 倍旗艦大都會');
+    state.history.beginBatch('載入 10 倍多元分區大都會');
   }
 
-  // Silent clear existing tiles
   for (let gz = 0; gz < gs; gz++) {
     for (let gx = 0; gx < gs; gx++) {
       const tile = state.getTile(gx, gz);
@@ -193,7 +252,6 @@ export function loadFlagshipCity(state, { recordHistory = true } = {}) {
     state.history.commitBatch();
   }
 
-  // Emit ONE consolidated grid update so all subsystems rebuild cleanly once
   if (lastPlaced) {
     state.events.emit('grid:tileChanged', {
       gx: lastPlaced.gx,

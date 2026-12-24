@@ -19,6 +19,33 @@ export const INDUSTRIAL_SPECS = Object.freeze({
     hasChimney: false,
     description: '物流儲運場：雙座銀白金屬儲油槽（含連通管線）、彩色貨櫃堆疊、龍門吊架與夜間投光燈',
   },
+  ind_powerplant: {
+    id: 'ind_powerplant',
+    level: 3,
+    label: '雙塔火力發電廠',
+    height: 4.1,
+    hasChimney: true,
+    chimneyOffset: { x: -0.42, y: 3.85, z: -0.35 },
+    description: '大型能源設施：雙座雙曲線冷卻水塔、渦輪機組廠房、高壓變電站礙子與航空紅燈',
+  },
+  ind_refinery: {
+    id: 'ind_refinery',
+    level: 3,
+    label: '石化精煉廠',
+    height: 4.2,
+    hasChimney: true,
+    chimneyOffset: { x: 0.55, y: 4.05, z: -0.52 },
+    description: '高精細煉油廠：球型 LPG 儲氣槽、多層維修環廊蒸餾塔、高架管廊與燃燒塔火炬',
+  },
+  ind_steelmill: {
+    id: 'ind_steelmill',
+    level: 3,
+    label: '重工煉鋼廠',
+    height: 3.9,
+    hasChimney: true,
+    chimneyOffset: { x: -0.52, y: 3.75, z: -0.42 },
+    description: '重型冶金廠：深鋼高爐廠房、雙斜向輸送帶棧橋、雙聯煙囪與夜間熔爐暖橘光帶',
+  },
 });
 
 /**
@@ -90,6 +117,103 @@ export function buildIndustrialModelLayers(modelId) {
       );
       // 5. Floodlights on gantry & tanks
       emisParts.push(boxPart(0.24, 0.06, 0.08, { y: 1.38, z: 0.56 }));
+      break;
+    }
+
+    case 'ind_powerplant': {
+      // 1. Concrete foundation pad
+      trimParts.push(boxPart(1.96, 0.16, 1.96, { y: 0.08, colorHex: 0x4b5563 }));
+      // 2. Twin Hyperbolic Cooling Towers (stacked tapered cylinders)
+      for (const [tx, tz] of [[-0.42, -0.35], [0.46, -0.32]]) {
+        wallParts.push(
+          cylPart(0.32, 0.44, 1.45, 14, { x: tx, y: 0.88, z: tz, uvScale: { u: 1.5, v: 1.4 } }),
+          cylPart(0.36, 0.32, 1.15, 14, { x: tx, y: 2.18, z: tz, uvScale: { u: 1.4, v: 1.1 } })
+        );
+        trimParts.push(
+          cylPart(0.38, 0.38, 0.09, 14, { x: tx, y: 2.78, z: tz, colorHex: 0xdc2626 }),
+          cylPart(0.45, 0.47, 0.14, 14, { x: tx, y: 0.22, z: tz, colorHex: 0x334155 })
+        );
+      }
+      // 3. Tall exhaust stack with red/white bands + aviation warning beacon
+      trimParts.push(
+        cylPart(0.11, 0.15, 1.9, 10, { x: -0.42, y: 2.85, z: -0.35, colorHex: 0x94a3b8 }),
+        cylPart(0.12, 0.13, 0.35, 10, { x: -0.42, y: 3.55, z: -0.35, colorHex: 0xdc2626 })
+      );
+      emisParts.push(cylPart(0.06, 0.06, 0.08, 8, { x: -0.42, y: 3.86, z: -0.35 }));
+      // 4. Turbine generator hall + substation transformers
+      wallParts.push(boxPart(1.62, 0.86, 0.68, { y: 0.59, z: 0.48, uvScale: { u: 1.6, v: 0.9 } }));
+      trimParts.push(
+        boxPart(1.68, 0.08, 0.72, { y: 1.05, z: 0.48, colorHex: 0x1e293b }),
+        boxPart(0.28, 0.36, 0.28, { x: -0.62, y: 0.34, z: 0.85, colorHex: 0x475569 }),
+        boxPart(0.28, 0.36, 0.28, { x: 0.62, y: 0.34, z: 0.85, colorHex: 0x475569 })
+      );
+      emisParts.push(boxPart(1.32, 0.14, 0.04, { y: 0.72, z: 0.84 }));
+      break;
+    }
+
+    case 'ind_refinery': {
+      // 1. Concrete industrial containment pad
+      trimParts.push(boxPart(1.94, 0.14, 1.94, { y: 0.07, colorHex: 0x525862 }));
+      // 2. Horton Sphere LPG Tank (octagonal sphere approximation on 4 steel legs)
+      trimParts.push(
+        cylPart(0.42, 0.42, 0.42, 12, { x: -0.44, y: 0.84, z: 0.38, colorHex: 0xe2e8f0 }),
+        cylPart(0.26, 0.42, 0.22, 12, { x: -0.44, y: 1.16, z: 0.38, colorHex: 0xf1f5f9 }),
+        cylPart(0.42, 0.26, 0.22, 12, { x: -0.44, y: 0.52, z: 0.38, colorHex: 0xcbd5e1 }),
+        boxPart(0.08, 0.62, 0.08, { x: -0.68, y: 0.42, z: 0.14, colorHex: 0x334155 }),
+        boxPart(0.08, 0.62, 0.08, { x: -0.2, y: 0.42, z: 0.14, colorHex: 0x334155 }),
+        boxPart(0.08, 0.62, 0.08, { x: -0.68, y: 0.42, z: 0.62, colorHex: 0x334155 }),
+        boxPart(0.08, 0.62, 0.08, { x: -0.2, y: 0.42, z: 0.62, colorHex: 0x334155 })
+      );
+      // 3. Tall Steel Distillation Columns + Catwalk Maintenance Rings
+      wallParts.push(
+        cylPart(0.2, 0.24, 3.1, 12, { x: 0.35, y: 1.68, z: -0.32, uvScale: { u: 1.0, v: 3.0 } }),
+        cylPart(0.16, 0.19, 2.35, 10, { x: -0.22, y: 1.32, z: -0.48, uvScale: { u: 1.0, v: 2.2 } })
+      );
+      for (const ry of [1.2, 2.0, 2.8]) {
+        trimParts.push(cylPart(0.32, 0.32, 0.05, 12, { x: 0.35, y: ry, z: -0.32, colorHex: 0xf59e0b }));
+      }
+      // 4. Overhead pipe rack + Flare stack with glowing flame tip
+      trimParts.push(
+        boxPart(1.25, 0.09, 0.14, { x: 0.05, y: 1.45, z: -0.1, colorHex: 0x64748b }),
+        cylPart(0.05, 0.08, 3.7, 8, { x: 0.55, y: 1.98, z: -0.52, colorHex: 0x475569 })
+      );
+      emisParts.push(
+        cylPart(0.04, 0.11, 0.28, 6, { x: 0.55, y: 3.98, z: -0.52 }),
+        boxPart(0.55, 0.12, 0.06, { x: 0.42, y: 0.52, z: 0.62 })
+      );
+      break;
+    }
+
+    case 'ind_steelmill': {
+      // 1. Heavy slag concrete foundation
+      trimParts.push(boxPart(1.96, 0.16, 1.96, { y: 0.08, colorHex: 0x3f4650 }));
+      // 2. Dark steel blast furnace hall + raised clerestory monitor roof
+      wallParts.push(
+        boxPart(1.78, 1.55, 1.28, { y: 0.92, z: 0.18, uvScale: { u: 1.8, v: 1.5 } }),
+        boxPart(1.66, 0.45, 0.54, { y: 1.92, z: 0.18, uvScale: { u: 1.6, v: 0.5 } })
+      );
+      trimParts.push(
+        boxPart(1.86, 0.1, 1.36, { y: 1.72, z: 0.18, colorHex: 0x1e293b }),
+        boxPart(1.72, 0.08, 0.62, { y: 2.18, z: 0.18, colorHex: 0x334155 })
+      );
+      // 3. Angled ore conveyor gallery chute
+      trimParts.push(
+        boxPart(1.35, 0.24, 0.26, { x: 0.18, y: 1.42, z: -0.56, rz: 0.36, colorHex: 0xb45309 }),
+        boxPart(0.12, 1.35, 0.12, { x: 0.68, y: 0.82, z: -0.56, colorHex: 0x334155 })
+      );
+      // 4. Twin tall furnace smokestacks
+      for (const sx of [-0.52, -0.08]) {
+        trimParts.push(
+          cylPart(0.13, 0.18, 3.4, 10, { x: sx, y: 1.88, z: -0.42, colorHex: 0x475569 }),
+          cylPart(0.15, 0.15, 0.24, 10, { x: sx, y: 3.35, z: -0.42, colorHex: 0xdc2626 })
+        );
+      }
+      // 5. Molten furnace warm orange glow vents + stack beacons
+      emisParts.push(
+        boxPart(1.42, 0.18, 0.06, { y: 1.9, z: 0.48 }),
+        boxPart(1.42, 0.22, 0.06, { y: 0.65, z: 0.84 }),
+        cylPart(0.05, 0.05, 0.08, 6, { x: -0.52, y: 3.65, z: -0.42 })
+      );
       break;
     }
 

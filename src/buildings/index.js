@@ -342,15 +342,49 @@ export class BuildingManager {
 
   _writeMatrix(pool, idx, gx, gz, rotation) {
     const wp = gridToWorld(gx, gz, this.state.gridSize, this.state.tileSize);
+    // Deterministic per-tile hash for organic skyline height & facade variety (zero extra Draw Calls!)
+    const h = Math.abs(Math.sin(gx * 127.1 + gz * 311.7) * 43758.5453) % 1;
+    const h2 = Math.abs(Math.sin(gx * 269.5 + gz * 183.3) * 19531.1234) % 1;
+
+    let sx = 1;
+    let sy = 1;
+    let sz = 1;
+    let tintHex = 0xffffff;
+
+    if (pool.isCommercial) {
+      sx = 0.9 + h2 * 0.14;
+      sz = 0.9 + (1 - h2) * 0.14;
+      sy = 0.78 + h * 0.68; // Dramatic staggered skyscraper skyline
+      const comPalette = [0xe0f2fe, 0xcffafe, 0xfef3c7, 0xe2e8f0, 0xdbeafe, 0xd1fae5, 0xf1f5f9];
+      tintHex = comPalette[Math.floor(h2 * comPalette.length) % comPalette.length];
+    } else if (pool.isIndustrial) {
+      sx = 0.92 + h2 * 0.12;
+      sz = 0.92 + (1 - h2) * 0.12;
+      sy = 0.86 + h * 0.38;
+      const indPalette = [0xd6d3d1, 0xcbd5e1, 0xfde68a, 0xe7e5e4, 0xbfdbfe, 0xfed7aa];
+      tintHex = indPalette[Math.floor(h2 * indPalette.length) % indPalette.length];
+    } else {
+      sx = 0.91 + h2 * 0.12;
+      sz = 0.91 + (1 - h2) * 0.12;
+      sy = 0.84 + h * 0.44;
+      const resPalette = [0xfef3c7, 0xffedd5, 0xe0f2fe, 0xf1f5f9, 0xdcfce7, 0xfce7f3, 0xe2e8f0, 0xf5f5f4];
+      tintHex = resPalette[Math.floor(h2 * resPalette.length) % resPalette.length];
+    }
+
     this._tmpPos.set(wp.x, LAND_LEVEL, wp.z);
     this._tmpEuler.set(0, rotation * (Math.PI * 0.5), 0);
     this._tmpQuat.setFromEuler(this._tmpEuler);
-    this._tmpScale.set(1, 1, 1);
+    this._tmpScale.set(sx, sy, sz);
     this._tmpMatrix.compose(this._tmpPos, this._tmpQuat, this._tmpScale);
+
+    if (!this._tmpColor) this._tmpColor = new THREE.Color();
+    this._tmpColor.setHex(tintHex);
 
     if (pool.wall) {
       pool.wall.setMatrixAt(idx, this._tmpMatrix);
+      pool.wall.setColorAt(idx, this._tmpColor);
       pool.wall.instanceMatrix.needsUpdate = true;
+      if (pool.wall.instanceColor) pool.wall.instanceColor.needsUpdate = true;
     }
     if (pool.trim) {
       pool.trim.setMatrixAt(idx, this._tmpMatrix);
