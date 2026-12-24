@@ -10,13 +10,15 @@ import { FoliageWindSystem } from './foliageWind.js';
 import { RiverwalkParkSystem } from './riverwalkPark.js';
 import { HarborLighthouseSystem } from './harborLighthouse.js';
 import { WaterShowSystem } from './waterShow.js';
+import { CableCarSystem } from './cableCar.js';
+import { ContainerPortSystem } from './containerPort.js';
 import { GridInteractionSystem } from './gridInteraction.js';
 
 /**
  * World Manager: coordinates 48x48 multi-tiered riverside terrain, animated river,
  * auto-connecting bitmask roads, cross-river bridges, elevated metro rails,
  * park fountains, wind-swaying cherry blossoms, riverwalk boardwalk, harbor lighthouse,
- * musical water fountain show, and street props.
+ * musical water fountain show, cross-river cable car, container port, and street props.
  */
 export class WorldManager {
   constructor(engine, state, textures) {
@@ -38,6 +40,8 @@ export class WorldManager {
     this.riverwalk = new RiverwalkParkSystem(this.root, state);
     this.lighthouse = new HarborLighthouseSystem(engine, state);
     this.waterShow = new WaterShowSystem(engine, state);
+    this.cableCar = new CableCarSystem(engine, state);
+    this.containerPort = new ContainerPortSystem(engine, state);
     this.streetProps = new StreetPropsSystem(engine, state);
     this.gridInteraction = new GridInteractionSystem(engine, state, textures);
 
@@ -67,12 +71,16 @@ export class WorldManager {
     this.foliage.update(delta, elapsed);
     this.lighthouse.update(delta);
     this.waterShow.update(delta);
+    this.cableCar.update(delta);
+    this.containerPort.update(delta);
     this.streetProps.update(delta, elapsed);
     this.gridInteraction.update(delta, elapsed);
   }
 
   dispose() {
     if (this._unsubGridToggle) this._unsubGridToggle();
+    this.containerPort.dispose();
+    this.cableCar.dispose();
     this.waterShow.dispose();
     this.lighthouse.dispose();
     this.gridInteraction.dispose();

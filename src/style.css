@@ -435,4 +435,69 @@ body.screenshot-mode .screenshot-exit-pill {
   display: block;
 }
 
+/* Day 27-29: Economy Sparkline, Citizen Story Bubble & Tilt-Shift Lens */
+.economy-chart {
+  position: fixed;
+  left: 16px;
+  bottom: 294px;
+  z-index: 40;
+  padding: 6px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.economy-canvas {
+  width: 144px;
+  height: 56px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  display: block;
+}
+
+.citizen-bubble {
+  position: fixed;
+  left: 50%;
+  top: 76px;
+  transform: translateX(-50%);
+  z-index: 45;
+  padding: 10px 16px;
+  border-radius: 14px;
+  min-width: 260px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.citizen-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #38bdf8;
+  margin-bottom: 3px;
+}
+
+.citizen-quote {
+  font-size: 13px;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.citizen-meta {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+body.tilt-shift-mode::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  backdrop-filter: blur(2.2px);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 24%, transparent 76%, black 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 24%, transparent 76%, black 100%);
+}
+
+
 

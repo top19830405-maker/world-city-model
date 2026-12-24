@@ -11,12 +11,13 @@ import { SignageCanvasSystem } from '../textures/signageCanvas.js';
 import { NeonSignageSystem } from './neonSignage.js';
 import { LandmarkSystem, LANDMARK_SPECS } from './landmarks.js';
 import { ConstructionUpgradeSystem } from './construction.js';
+import { RooftopDetailsSystem } from './rooftopDetails.js';
 
 const MAX_INSTANCES_PER_MODEL = 512;
 
 /**
  * Building Manager: coordinates residential (Day 4), commercial & neon signage (Day 5),
- * industrial (Day 6), construction scaffolds (Day 13), and 5 signature landmarks (Day 7).
+ * industrial (Day 6), construction scaffolds (Day 13), rooftop details (Day 26), and 5 landmarks (Day 7).
  * Uses InstancedMesh pools per variant with O(1) swap-remove and shared PBR materials.
  */
 export class BuildingManager {
@@ -51,6 +52,7 @@ export class BuildingManager {
     this.smokeSystem = new ChimneySmokeSystem(this.root, this.state);
     this.landmarks = new LandmarkSystem(this.root, this.state, this.textures);
     this.construction = new ConstructionUpgradeSystem(this.root, this.state);
+    this.rooftopDetails = new RooftopDetailsSystem(this.root, this.state);
 
     this._bindEvents();
 

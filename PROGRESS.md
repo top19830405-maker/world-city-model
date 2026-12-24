@@ -5,10 +5,24 @@
 ---
 
 ## 專案狀態總覽
-- **當前進度**：Phase 2 完工 — Day 20 / 20（旗艦 2.0 雙岸都會、空中交通、河面水舞、小地圖雷達、地標導覽、四季飄雪與 60fps 自適應調校全數完成）
+- **當前進度**：Phase 3 終極完工 — **Day 30 / 30**（3.0 終極大都會：跨河纜車、國際貨櫃商港與貨輪、緊急勤務車、長曝車流光軌、河面水燈節、屋頂停機坪／泳池／太陽能板、市民動態氣泡、經濟折線圖、AI 自動擴建、5 色濾鏡攝影棚與 URL 分享碼全數完成）
 - **技術棧**：Vite 6 + Three.js (`OrbitControls`、`Sky`、`EffectComposer`、`UnrealBloomPass`、`OutputPass`、`BufferGeometryUtils`) + 原生 ES Modules JavaScript + Web Audio API
 - **建置驗證狀態**：
-  - 全專案 61 個 JS 檔 `node --check` 零語法錯誤、零外部圖片／音檔 URL、ES 模組 import/export 完整性 0 錯誤、Mock Three.js Days 17–20（288 格旗艦 2.0 都會、熱氣球／直升機、240 珠水舞、地標平滑飛越、冬雪 520 粒子與 `PerfTuner` 診斷）測試通過。
+  - 全專案 **73 個 JS 模組** `node --check` 零語法錯誤、零外部圖片／音檔 URL、ES 模組 import/export 完整性 0 錯誤、Mock Three.js Days 21–30 全系統與 URL 分享碼往返測試全數通過。
+
+---
+
+## Day 21 ～ Day 30 完成紀錄（Phase 3 — 30 / 30 終極完工）
+- **Day 21（跨河觀光纜車）**：`src/world/cableCar.js` — 南北岸鋼架觀景塔、雙向懸垂鋼纜與 4 節夜間發光玻璃車廂。
+- **Day 22（國際商港貨櫃碼頭＋大型貨輪）**：`src/world/containerPort.js`、`src/agents/cargoShip.js` — 3 座吊臂運轉門式起重機、48 只 `InstancedMesh` 貨櫃堆場與沿河航行貨櫃輪。
+- **Day 23（緊急勤務巡邏車）**：`src/agents/emergencyVehicles.js` — 警車與救護車沿市區道路巡邏並附紅藍爆閃頂燈。
+- **Day 24（夜間長曝車流光軌）**：`src/weather/lightTrails.js` — 2 Draw Calls `InstancedMesh` 車頭白光與車尾紅光流光模式。
+- **Day 25（河面水燈節慶）**：`src/weather/festivalShow.js` — 140 盞 `InstancedMesh` 暖光祈福水燈隨河漂流。
+- **Day 26（建築屋頂進階細節）**：`src/buildings/rooftopDetails.js` — 3 Draw Calls 為 Lv2/Lv3 建築加上發光停機坪、無邊際泳池與太陽能板。
+- **Day 27（市民動態故事氣泡）**：`src/ui/citizenBubbles.js` — 點擊地塊彈出即時人口、稅收與市民微語錄。
+- **Day 28（經濟趨勢折線圖＋AI 自動擴建）**：`src/ui/economyCharts.js`、`src/core/autoPlanner.js` — 純 Canvas2D 資金／人口趨勢圖與「AI 擴建」自主都市成長。
+- **Day 29（濾鏡攝影棚＋PNG 輸出）**：`src/core/photoStudio.js` — 5 種色彩濾鏡（原色／電影／賽博／復古／移軸微縮景深）與一鍵下載 PNG。
+- **Day 30（URL 分享碼＋3.0 總成）**：`src/core/shareCode.js` — `#city=...` 壓縮分享連結自動還原與一鍵複製。
 
 ---
 

@@ -14,6 +14,11 @@ import { SaveManager } from './core/saveManager.js';
 import { ScreenshotModeController } from './ui/screenshotMode.js';
 import { MinimapRadar } from './ui/minimap.js';
 import { LandmarkTourController } from './ui/landmarkTour.js';
+import { CitizenInspectorWidget } from './ui/citizenBubbles.js';
+import { EconomyChartsWidget } from './ui/economyCharts.js';
+import { AutoPlannerSystem } from './core/autoPlanner.js';
+import { PhotoStudioController } from './core/photoStudio.js';
+import { ShareCodeManager } from './core/shareCode.js';
 import { SeasonSystem } from './weather/seasons.js';
 import { PerfTuner } from './core/perfTuner.js';
 import { loadFlagshipCity } from './world/flagshipCity.js';
@@ -30,7 +35,10 @@ function bootstrap() {
 
   const world = new WorldManager(engine, state, textures);
   const saveManager = new SaveManager(state);
-  saveManager.restoreFromLocalStorage();
+  const shareCode = new ShareCodeManager(state);
+  if (!shareCode.tryLoadFromURL()) {
+    saveManager.restoreFromLocalStorage();
+  }
 
   const buildings = new BuildingManager(engine, state, textures);
   buildings.rebuildAll();
@@ -43,6 +51,13 @@ function bootstrap() {
   const cameraModes = new CameraModesController(engine, state, agents);
   const landmarkTour = new LandmarkTourController(engine, state);
   const minimap = new MinimapRadar(engine, state);
+  const citizenInspector = new CitizenInspectorWidget(state);
+  const economyCharts = new EconomyChartsWidget(state);
+  const autoPlanner = new AutoPlannerSystem(state, () => {
+    buildings.rebuildAll();
+    minimap.redraw();
+  });
+  const photoStudio = new PhotoStudioController(engine, state);
   const screenshotMode = new ScreenshotModeController(state);
   const perfTuner = new PerfTuner(engine, state);
   const ui = new UIManager(engine, state, textures);
@@ -65,6 +80,7 @@ function bootstrap() {
       console.error('匯入存檔失敗:', err);
     }
   });
+  state.events.on('ui:shareCityUrl', () => shareCode.copyShareURL());
 
   engine.registerUpdatable(world);
   engine.registerUpdatable(buildings);
@@ -74,6 +90,8 @@ function bootstrap() {
   engine.registerUpdatable(cameraModes);
   engine.registerUpdatable(landmarkTour);
   engine.registerUpdatable(minimap);
+  engine.registerUpdatable(economyCharts);
+  engine.registerUpdatable(autoPlanner);
   engine.registerUpdatable(perfTuner);
   engine.registerUpdatable({
     update: (delta) => audio.update(delta, engine.camera.position.y),
@@ -96,6 +114,11 @@ function bootstrap() {
     cameraModes,
     landmarkTour,
     minimap,
+    citizenInspector,
+    economyCharts,
+    autoPlanner,
+    photoStudio,
+    shareCode,
     perfTuner,
     saveManager,
     screenshotMode,

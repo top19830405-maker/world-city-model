@@ -4,11 +4,13 @@ import { TrafficSystem } from './trafficSystem.js';
 import { PedestrianSystem } from './pedestrians.js';
 import { WildlifeAndFerrySystem } from './wildlifeAndFerry.js';
 import { AirTrafficSystem } from './airTraffic.js';
+import { CargoShipSystem } from './cargoShip.js';
+import { EmergencyVehicleSystem } from './emergencyVehicles.js';
 
 /**
  * Agent Manager: coordinates elevated metro trains (Day 6), InstancedMesh smart
  * multi-vehicle traffic (Day 8), animated pedestrians, birds, ferries (Day 9),
- * and hot air balloons + sightseeing helicopters (Day 17).
+ * hot air balloons + helicopters (Day 17), cargo ship (Day 22), and emergency units (Day 23).
  */
 export class AgentManager {
   constructor(engine, state, textures) {
@@ -25,6 +27,8 @@ export class AgentManager {
     this.pedestrians = new PedestrianSystem(this.root, this.state);
     this.ecology = new WildlifeAndFerrySystem(this.root, this.state);
     this.airTraffic = new AirTrafficSystem(this.engine, this.state);
+    this.cargoShip = new CargoShipSystem(this.engine, this.state);
+    this.emergencyVehicles = new EmergencyVehicleSystem(this.engine, this.state);
 
     this.traffic.rebuildNetwork();
     this.pedestrians.rebuild();
@@ -36,9 +40,13 @@ export class AgentManager {
     if (this.pedestrians) this.pedestrians.update(delta, elapsed);
     if (this.ecology) this.ecology.update(delta, elapsed);
     if (this.airTraffic) this.airTraffic.update(delta);
+    if (this.cargoShip) this.cargoShip.update(delta);
+    if (this.emergencyVehicles) this.emergencyVehicles.update(delta);
   }
 
   dispose() {
+    if (this.emergencyVehicles) this.emergencyVehicles.dispose();
+    if (this.cargoShip) this.cargoShip.dispose();
     if (this.airTraffic) this.airTraffic.dispose();
     if (this.ecology) this.ecology.dispose();
     if (this.pedestrians) this.pedestrians.dispose();

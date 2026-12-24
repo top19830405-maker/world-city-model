@@ -250,6 +250,43 @@ export class UIManager {
       this.state.events.emit('ui:tourLandmark', cur.id);
     });
 
+    let trailsOn = false;
+    this._trailsBtn = this._makeBtn('光軌', () => {
+      trailsOn = !trailsOn;
+      this._trailsBtn.classList.toggle('active', trailsOn);
+      this.state.events.emit('ui:toggleLightTrails', trailsOn);
+    });
+
+    let festivalOn = false;
+    this._festivalBtn = this._makeBtn('水燈節', () => {
+      festivalOn = !festivalOn;
+      this._festivalBtn.classList.toggle('active', festivalOn);
+      this.state.events.emit('ui:toggleFestival', festivalOn);
+    });
+
+    let aiOn = false;
+    this._aiPlannerBtn = this._makeBtn('AI 擴建', () => {
+      aiOn = !aiOn;
+      this._aiPlannerBtn.classList.toggle('active', aiOn);
+      this.state.events.emit('ui:toggleAutoPlanner', aiOn);
+    });
+
+    this._filterBtn = this._makeBtn('濾鏡: 原色', () => {
+      this.state.events.emit('ui:cyclePhotoFilter');
+    });
+    this.state.events.on('photo:filterChanged', (p) => {
+      if (this._filterBtn && p?.label) this._filterBtn.textContent = p.label;
+    });
+
+    this._pngBtn = this._makeBtn('拍 PNG', () => this.state.events.emit('ui:capturePng'));
+    this._shareBtn = this._makeBtn('分享連結', () => {
+      this.state.events.emit('ui:shareCityUrl');
+      this._shareBtn.textContent = '已複製連結!';
+      setTimeout(() => {
+        if (this._shareBtn) this._shareBtn.textContent = '分享連結';
+      }, 2000);
+    });
+
     topRow.append(
       this._inspectBtn,
       this._buildBtn,
@@ -263,6 +300,7 @@ export class UIManager {
       this._gridBtn,
       this._showcaseBtn,
       this._flagshipBtn,
+      this._aiPlannerBtn,
       this._clearBtn,
       this._makeDivider(),
       ...this._camModeBtns.values(),
@@ -271,8 +309,13 @@ export class UIManager {
       this._exportBtn,
       this._importBtn,
       importInput,
+      this._shareBtn,
       this._screenshotBtn,
+      this._pngBtn,
+      this._filterBtn,
       this._fireworksBtn,
+      this._trailsBtn,
+      this._festivalBtn,
       this._seasonBtn,
       this._makeDivider(),
       this._ambientMuteBtn,

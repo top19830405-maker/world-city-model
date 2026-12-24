@@ -6,11 +6,11 @@ import { DayNightCycle } from './dayNightCycle.js';
 import { SkyStarsSystem } from './skyStars.js';
 import { FireworksSystem } from './fireworks.js';
 import { SnowSystem } from './snowSystem.js';
+import { LightTrailsSystem } from './lightTrails.js';
+import { FestivalShowSystem } from './festivalShow.js';
 
 /**
- * Weather & 24-Hour Day/Night Manager (Days 10–11, Day 16 Fireworks, Day 19 Snow).
- * Drives Sky uniforms, sun/moon lighting, starfield, fog, bloom intensity, GPU rain,
- * winter snow, lightning flashes, riverfront fireworks, wet road roughness, and broadcasts updates.
+ * Weather & 24-Hour Day/Night Manager (Days 10–11, 16 Fireworks, 19 Snow, 24 Trails, 25 Festival).
  */
 export class WeatherManager {
   constructor(engine, state) {
@@ -28,6 +28,8 @@ export class WeatherManager {
     this.snow = new SnowSystem(this.root, state);
     this.lightning = new LightningSystem(this.root, state);
     this.fireworks = new FireworksSystem(engine, state);
+    this.lightTrails = new LightTrailsSystem(engine, state);
+    this.festival = new FestivalShowSystem(engine, state);
 
     this._unsubs = [
       this.state.events.on('ui:setWeather', (type) => this.weatherEngine.setWeather(type)),
@@ -51,6 +53,8 @@ export class WeatherManager {
     });
     this.snow.update(delta);
     this.fireworks.update(delta);
+    this.lightTrails.update(delta);
+    this.festival.update(delta);
   }
 
   dispose() {
@@ -58,6 +62,8 @@ export class WeatherManager {
       if (typeof u === 'function') u();
     }
     this._unsubs.length = 0;
+    this.festival.dispose();
+    this.lightTrails.dispose();
     this.fireworks.dispose();
     this.snow.dispose();
     this.skyStars.dispose();
