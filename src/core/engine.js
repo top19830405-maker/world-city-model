@@ -20,13 +20,13 @@ export class CityEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x9bc4e8);
-    this.scene.fog = new THREE.FogExp2(0xb8d4ec, 0.0012);
+    this.scene.fog = new THREE.FogExp2(0xc2dcf2, 0.00088);
 
     const width = window.innerWidth;
     const height = window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.4, 1800);
-    this.camera.position.set(86, 64, 104);
+    this.camera = new THREE.PerspectiveCamera(45, width / height, 0.5, 2400);
+    this.camera.position.set(112, 84, 140);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -39,7 +39,7 @@ export class CityEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMappingExposure = 1.07;
     this.renderer.info.autoReset = false;
 
     // Damped OrbitControls + inertial WASD CameraController
@@ -48,26 +48,26 @@ export class CityEngine {
     this.controls.dampingFactor = 0.065;
     this.controls.maxPolarAngle = Math.PI * 0.482;
     this.controls.minDistance = 8;
-    this.controls.maxDistance = 380;
+    this.controls.maxDistance = 520;
     this.controls.target.set(0, 0, 0);
 
     this.cameraController = new CameraController(this.camera, this.controls, this.state);
 
     // Physical Sky dome (driven dynamically by Weather/Day-Night system)
     this.sky = new Sky();
-    this.sky.scale.setScalar(1600);
+    this.sky.scale.setScalar(2200);
     this.scene.add(this.sky);
 
-    // Base lighting rig (refined in Day 10 & Day 11)
-    this.ambientLight = new THREE.HemisphereLight(0xd6ecff, 0x3b4d3e, 0.72);
+    // Refined Architectural Lighting Rig (crisp sky fill + warm coastal sunlight)
+    this.ambientLight = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.86);
     this.scene.add(this.ambientLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff5e4, 2.05);
+    this.sunLight = new THREE.DirectionalLight(0xfff6e8, 2.18);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 5;
-    this.sunLight.shadow.camera.far = 520;
-    const shadowBounds = 170;
+    this.sunLight.shadow.camera.far = 680;
+    const shadowBounds = 230;
     this.sunLight.shadow.camera.left = -shadowBounds;
     this.sunLight.shadow.camera.right = shadowBounds;
     this.sunLight.shadow.camera.top = shadowBounds;

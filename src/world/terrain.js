@@ -8,7 +8,7 @@ export const RIVERBED_DEEP = -1.85;
  * Deterministic river centerline in grid coordinates (gz as a function of gx).
  * Shared by terrain, river water, and future Day 3/7 bridges & Day 9 ferries.
  */
-export function getRiverCenterGz(gx, gridSize = 152) {
+export function getRiverCenterGz(gx, gridSize = 200) {
   const t = gx / gridSize;
   const scale = gridSize / 48;
   return (
@@ -21,17 +21,17 @@ export function getRiverCenterGz(gx, gridSize = 152) {
 /**
  * River half-width in grid tiles at column gx (gentle natural widening).
  */
-export function getRiverHalfWidth(gx, gridSize = 152) {
+export function getRiverHalfWidth(gx, gridSize = 200) {
   const t = gx / gridSize;
   const scale = gridSize / 48;
-  const widthFactor = Math.min(2.2, 1 + (scale - 1) * 0.55);
+  const widthFactor = Math.min(2.3, 1 + (scale - 1) * 0.45);
   return (3.15 + Math.sin(t * Math.PI * 3 + 0.4) * 0.35) * widthFactor;
 }
 
 /**
  * Convert grid coordinate (gx, gz) to world (x, z) tile center.
  */
-export function gridToWorld(gx, gz, gridSize = 152, tileSize = 2) {
+export function gridToWorld(gx, gz, gridSize = 200, tileSize = 2) {
   const half = (gridSize - 1) * 0.5;
   return {
     x: (gx - half) * tileSize,
@@ -42,7 +42,7 @@ export function gridToWorld(gx, gz, gridSize = 152, tileSize = 2) {
 /**
  * Convert world (x, z) to integer grid coordinate (gx, gz).
  */
-export function worldToGrid(x, z, gridSize = 152, tileSize = 2) {
+export function worldToGrid(x, z, gridSize = 200, tileSize = 2) {
   const half = gridSize * 0.5;
   const gx = Math.floor(x / tileSize + half);
   const gz = Math.floor(z / tileSize + half);

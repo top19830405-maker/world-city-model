@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { LAND_LEVEL, gridToWorld } from './terrain.js';
 
-const MAX_TREES = 2048;
-const MAX_STALLS = 512;
-const MAX_IND_PROPS = 512;
+const MAX_TREES = 4096;
+const MAX_STALLS = 1024;
+const MAX_IND_PROPS = 1024;
 
 /**
  * Streetscape & District Micro-Landscape System (InstancedMesh, 6 Draw Calls total).

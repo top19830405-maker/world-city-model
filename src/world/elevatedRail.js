@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LAND_LEVEL, gridToWorld } from './terrain.js';
 
 export const RAIL_DECK_Y = LAND_LEVEL + 2.55;
-const MAX_RAIL_INSTANCES = 2048;
+const MAX_RAIL_INSTANCES = 4096;
 
 function rBox(w, h, d, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, colorHex = 0xffffff } = {}) {
   const raw = new THREE.BoxGeometry(w, h, d);
@@ -238,7 +238,15 @@ export class ElevatedRailSystem {
         const yaw = rot * Math.PI * 0.5;
         const m = this._compose(wp.x, 0, wp.z, yaw);
 
-        if (isCorner && !isStation) {
+        const isCrossJunction = (mask & (1 | 4)) !== 0 && (mask & (2 | 8)) !== 0 && !isCorner;
+        if (isCrossJunction) {
+          if (straightCount < MAX_RAIL_INSTANCES) {
+            this._straightInst.setMatrixAt(straightCount++, this._compose(wp.x, 0, wp.z, 0));
+          }
+          if (straightCount < MAX_RAIL_INSTANCES) {
+            this._straightInst.setMatrixAt(straightCount++, this._compose(wp.x, 0, wp.z, Math.PI * 0.5));
+          }
+        } else if (isCorner && !isStation) {
           if (cornerCount < MAX_RAIL_INSTANCES) this._cornerInst.setMatrixAt(cornerCount++, m);
         } else {
           if (straightCount < MAX_RAIL_INSTANCES) this._straightInst.setMatrixAt(straightCount++, m);

@@ -41,15 +41,19 @@ export class LandmarkTourController {
     const gs = this.state.gridSize;
     const ts = this.state.tileSize;
     const mid = Math.floor(gs * 0.5);
+    const westMid = Math.round(gs * 0.25);
+    const eastMid = Math.round(gs * 0.76);
     const riverGz = Math.round(getRiverCenterGz(mid, gs));
     const lhGx = Math.round(gs * 0.84);
     const lhGz = Math.max(4, Math.floor(getRiverCenterGz(lhGx, gs) - getRiverHalfWidth(lhGx, gs) - 1.5));
 
     const presets = {
-      overview: { pos: { x: 96, y: 74, z: 112 }, look: { x: 0, y: 2, z: 0 } },
-      bamboo: this._gridPreset(mid - 4, riverGz - 14, 18, 22, 18, gs, ts),
-      ferris: this._gridPreset(mid - 6, riverGz + 14, 18, 18, 18, gs, ts),
-      stadium: this._gridPreset(mid - 20, riverGz + 15, 22, 20, 22, gs, ts),
+      overview: { pos: { x: 118, y: 90, z: 146 }, look: { x: 0, y: 2, z: 0 } },
+      westcity: this._gridPreset(westMid, riverGz - 14, 34, 32, 38, gs, ts),
+      valleyhsr: this._gridPreset(mid, riverGz - 16, 28, 22, 34, gs, ts),
+      eastcity: this._gridPreset(eastMid, riverGz - 14, 34, 32, 38, gs, ts),
+      bamboo: this._gridPreset(westMid - 4, riverGz - 14, 18, 22, 18, gs, ts),
+      ferris: this._gridPreset(westMid - 4, riverGz + 14, 18, 18, 18, gs, ts),
       lighthouse: this._gridPreset(lhGx, lhGz, 16, 14, 16, gs, ts),
       watershow: this._gridPreset(mid, riverGz, 18, 14, 18, gs, ts),
     };

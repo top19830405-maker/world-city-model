@@ -13,7 +13,7 @@ import { LandmarkSystem, LANDMARK_SPECS } from './landmarks.js';
 import { ConstructionUpgradeSystem } from './construction.js';
 import { RooftopDetailsSystem } from './rooftopDetails.js';
 
-const MAX_INSTANCES_PER_MODEL = 2048;
+const MAX_INSTANCES_PER_MODEL = 3072;
 
 /**
  * Building Manager: coordinates residential (Day 4), commercial & neon signage (Day 5),
@@ -65,22 +65,22 @@ export class BuildingManager {
   _initSharedMaterials() {
     this._trimMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.65,
-      metalness: 0.24,
+      roughness: 0.72,
+      metalness: 0.18,
     });
     this._emisMat = new THREE.MeshStandardMaterial({
-      color: 0xffdca0,
-      emissive: new THREE.Color(0xffbe5c),
-      emissiveIntensity: 0.22,
-      roughness: 0.2,
-      metalness: 0.1,
+      color: 0xffe4b5,
+      emissive: new THREE.Color(0xffb85c),
+      emissiveIntensity: 0.24,
+      roughness: 0.22,
+      metalness: 0.08,
     });
     this._comEmisMat = new THREE.MeshStandardMaterial({
-      color: 0x99e6ff,
+      color: 0xbbeeff,
       emissive: new THREE.Color(0x38bdf8),
-      emissiveIntensity: 0.35,
-      roughness: 0.2,
-      metalness: 0.1,
+      emissiveIntensity: 0.38,
+      roughness: 0.18,
+      metalness: 0.12,
     });
     this._disposables.push(this._trimMat, this._emisMat, this._comEmisMat);
   }
@@ -351,23 +351,32 @@ export class BuildingManager {
     let sz = 1;
     let tintHex = 0xffffff;
 
+    const isEastCity = gx > this.state.gridSize * 0.54;
+
     if (pool.isCommercial) {
       sx = 0.9 + h2 * 0.14;
       sz = 0.9 + (1 - h2) * 0.14;
-      sy = 0.78 + h * 0.68; // Dramatic staggered skyscraper skyline
-      const comPalette = [0xe0f2fe, 0xcffafe, 0xfef3c7, 0xe2e8f0, 0xdbeafe, 0xd1fae5, 0xf1f5f9];
+      sy = 0.8 + h * 0.72; // Dramatic architectural skyscraper skyline
+      // West City: warm champagne, sapphire & pearl glass; East Tech City: titanium, ice-cyan & smoked bronze glass
+      const comPalette = isEastCity
+        ? [0xdbeafe, 0xcffafe, 0xe2e8f0, 0xd6d3d1, 0xcbd5e1, 0xe0f2fe]
+        : [0xf2ece1, 0xdbeafe, 0xe6ece8, 0xe2e8f0, 0xede5d8, 0xd4e6f1];
       tintHex = comPalette[Math.floor(h2 * comPalette.length) % comPalette.length];
     } else if (pool.isIndustrial) {
       sx = 0.92 + h2 * 0.12;
       sz = 0.92 + (1 - h2) * 0.12;
-      sy = 0.86 + h * 0.38;
-      const indPalette = [0xd6d3d1, 0xcbd5e1, 0xfde68a, 0xe7e5e4, 0xbfdbfe, 0xfed7aa];
+      sy = 0.88 + h * 0.38;
+      // Weathered architectural concrete, brushed zinc, oxidized ochre & slate steel
+      const indPalette = [0xd6d3d1, 0xcbd5e1, 0xe5dccb, 0xdedbd2, 0xc7d2dc, 0xe2d5c4];
       tintHex = indPalette[Math.floor(h2 * indPalette.length) % indPalette.length];
     } else {
       sx = 0.91 + h2 * 0.12;
       sz = 0.91 + (1 - h2) * 0.12;
-      sy = 0.84 + h * 0.44;
-      const resPalette = [0xfef3c7, 0xffedd5, 0xe0f2fe, 0xf1f5f9, 0xdcfce7, 0xfce7f3, 0xe2e8f0, 0xf5f5f4];
+      sy = 0.85 + h * 0.44;
+      // Refined travertine, warm limestone, ivory plaster, soft terracotta & coastal slate
+      const resPalette = isEastCity
+        ? [0xeef2f6, 0xe2e8f0, 0xe8e4dc, 0xdbe5ec, 0xe6e9e4, 0xf1f5f9]
+        : [0xf4eee4, 0xebe3d5, 0xe8d9cb, 0xe2e8ee, 0xe3ebe5, 0xf2ece4, 0xdfd8cd];
       tintHex = resPalette[Math.floor(h2 * resPalette.length) % resPalette.length];
     }
 

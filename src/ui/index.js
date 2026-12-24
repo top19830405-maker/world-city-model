@@ -235,12 +235,14 @@ export class UIManager {
     });
 
     const tourOrder = [
-      { id: 'overview', label: '導覽: 全景' },
-      { id: 'bamboo', label: '導覽: 高塔' },
+      { id: 'overview', label: '導覽: 雙城全景' },
+      { id: 'westcity', label: '導覽: 西岸海灣城' },
+      { id: 'valleyhsr', label: '導覽: 城際高鐵谷' },
+      { id: 'eastcity', label: '導覽: 東岸科技城' },
+      { id: 'bamboo', label: '導覽: 竹節高塔' },
       { id: 'ferris', label: '導覽: 摩天輪' },
-      { id: 'stadium', label: '導覽: 球場' },
-      { id: 'lighthouse', label: '導覽: 燈塔' },
-      { id: 'watershow', label: '導覽: 水舞' },
+      { id: 'lighthouse', label: '導覽: 旋轉燈塔' },
+      { id: 'watershow', label: '導覽: 河面水舞' },
     ];
     let tourIdx = 0;
     this._tourBtn = this._makeBtn(tourOrder[0].label, () => {

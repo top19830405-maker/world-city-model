@@ -80,6 +80,7 @@ function bootstrap() {
     world.streetscapeDecor.rebuild();
     buildings.rebuildAll();
     agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
+    agents.highSpeedTrain.rebuildTrack();
     agents.traffic.rebuildNetwork();
     agents.pedestrians.rebuild();
     minimap.redraw();

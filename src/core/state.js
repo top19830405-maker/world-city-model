@@ -1,7 +1,7 @@
 import { EventBus } from './eventBus.js';
 import { HistoryStack } from './history.js';
 
-export const GRID_SIZE = 152;
+export const GRID_SIZE = 200;
 export const TILE_SIZE = 2;
 
 export const WEATHER_TYPES = Object.freeze({
