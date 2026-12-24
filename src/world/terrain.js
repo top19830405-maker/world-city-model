@@ -346,7 +346,7 @@ export class TerrainSystem {
     const N = this.state.gridSize;
     const T = this.state.tileSize;
     const span = N * T; // 96
-    const segs = Math.min(N * 2, 224); // Crisp curved embankment edges while keeping 60fps vertex budget
+    const segs = Math.min(N * 2, 160); // Crisp curved embankment edges while keeping 60fps vertex budget
 
     const geo = new THREE.PlaneGeometry(span, span, segs, segs);
     geo.rotateX(-Math.PI / 2);

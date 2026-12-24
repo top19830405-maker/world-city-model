@@ -8,6 +8,7 @@ export class EconomyChartsWidget {
     this._fundsHistory = [];
     this._popHistory = [];
     this._timer = 0;
+    this.visible = false;
     this._container = null;
     this._ctx = null;
     this._canvas = null;
@@ -15,19 +16,25 @@ export class EconomyChartsWidget {
     if (typeof document !== 'undefined') {
       this._mount();
     }
+
+    this._unsubToggle = this.state.events.on('ui:toggleWidgets', (on) => {
+      this.visible = typeof on === 'boolean' ? on : !this.visible;
+      if (this._container) this._container.classList.toggle('hidden', !this.visible);
+      if (this.visible) this.redraw();
+    });
   }
 
   _mount() {
     const wrap = document.createElement('div');
-    wrap.className = 'economy-chart glass-panel';
+    wrap.className = 'economy-chart glass-panel hidden';
 
     const title = document.createElement('div');
     title.className = 'minimap-label';
     title.textContent = '經濟趨勢 (資金 / 人口)';
 
     const canvas = document.createElement('canvas');
-    canvas.width = 144;
-    canvas.height = 56;
+    canvas.width = 116;
+    canvas.height = 46;
     canvas.className = 'economy-canvas';
 
     wrap.append(title, canvas);

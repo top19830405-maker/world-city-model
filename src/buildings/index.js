@@ -116,7 +116,7 @@ export class BuildingManager {
         const inst = new THREE.InstancedMesh(layers.trimGeo, this._trimMat, MAX_INSTANCES_PER_MODEL);
         inst.name = `Inst_${modelId}_Trim`;
         inst.count = 0;
-        inst.castShadow = true;
+        inst.castShadow = false;
         inst.receiveShadow = true;
         inst.frustumCulled = false;
         this.root.add(inst);
@@ -171,7 +171,7 @@ export class BuildingManager {
         const inst = new THREE.InstancedMesh(layers.trimGeo, this._trimMat, MAX_INSTANCES_PER_MODEL);
         inst.name = `Inst_${modelId}_Trim`;
         inst.count = 0;
-        inst.castShadow = true;
+        inst.castShadow = false;
         inst.receiveShadow = true;
         inst.frustumCulled = false;
         this.root.add(inst);
@@ -227,7 +227,7 @@ export class BuildingManager {
         const inst = new THREE.InstancedMesh(layers.trimGeo, this._trimMat, MAX_INSTANCES_PER_MODEL);
         inst.name = `Inst_${modelId}_Trim`;
         inst.count = 0;
-        inst.castShadow = true;
+        inst.castShadow = false;
         inst.receiveShadow = true;
         inst.frustumCulled = false;
         this.root.add(inst);

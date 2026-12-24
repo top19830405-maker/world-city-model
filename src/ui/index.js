@@ -140,27 +140,304 @@ export class UIManager {
     const topRow = document.createElement('div');
     topRow.className = 'toolbar-row';
 
-    this._inspectBtn = this._makeBtn('檢視 (V)', () => this.state.setActiveTool(TOOL_TYPES.INSPECT));
-    this._buildBtn = this._makeBtn('建造 (B)', () =>
-      this.state.setActiveTool(TOOL_TYPES.BUILD, this.state.activePaletteItem)
-    );
-    this._demolishBtn = this._makeBtn('拆除 (X)', () => this.state.setActiveTool(TOOL_TYPES.DEMOLISH));
+    this._inspectBtn = this._makeBtn('檢視', () => {
+      this.state.setActiveTool(TOOL_TYPES.INSPECT);
+      if (this._buildDrawer) this._buildDrawer.classList.add('hidden');
+    });
+    this._buildBtn = this._makeBtn('建造 ▾', () => {
+      const opening = this._buildDrawer?.classList.contains('hidden');
+      this.state.setActiveTool(TOOL_TYPES.BUILD, this.state.activePaletteItem);
+      if (this._buildDrawer) this._buildDrawer.classList.toggle('hidden', !opening);
+      if (opening && this._moreDrawer) this._moreDrawer.classList.add('hidden');
+    });
+    this._demolishBtn = this._makeBtn('拆除', () => {
+      this.state.setActiveTool(TOOL_TYPES.DEMOLISH);
+      if (this._buildDrawer) this._buildDrawer.classList.add('hidden');
+    });
     this._demolishBtn.classList.add('danger');
 
-    this._rotBtn = this._makeBtn('旋轉 0° (R)', () => this.state.rotateBuild(1));
+    this._rotBtn = this._makeBtn('旋轉 0°', () => this.state.rotateBuild(1));
     this._variantBtn = this._makeBtn('變體: 自動', () => {
       const order = [-1, 0, 1, 2];
       const nextIdx = (order.indexOf(this.state.buildVariant) + 1) % order.length;
       this.state.setBuildVariant(order[nextIdx]);
     });
-    this._undoBtn = this._makeBtn('復原 (Ctrl+Z)', () => this.state.history.undo());
-    this._redoBtn = this._makeBtn('重做 (Ctrl+Y)', () => this.state.history.redo());
+    this._undoBtn = this._makeBtn('復原', () => this.state.history.undo());
+    this._redoBtn = this._makeBtn('重做', () => this.state.history.redo());
+
+    // Compact View Mode cycler
+    const camModes = [
+      { id: 'orbit', label: '視角: 軌道' },
+      { id: 'cinematic', label: '視角: 空拍' },
+      { id: 'follow', label: '視角: 列車' },
+      { id: 'street', label: '視角: 街頭' },
+    ];
+    let camIdx = 0;
+    this._camModeCycleBtn = this._makeBtn(camModes[0].label, () => {
+      camIdx = (camIdx + 1) % camModes.length;
+      this.state.setCameraMode(camModes[camIdx].id);
+    });
+    this.state.events.on('camera:modeChanged', ({ mode }) => {
+      const foundIdx = camModes.findIndex((c) => c.id === mode);
+      if (foundIdx >= 0) {
+        camIdx = foundIdx;
+        this._camModeCycleBtn.textContent = camModes[camIdx].label;
+      }
+    });
+
+    // Landmark / Twin-City Tour cycler
+    const tourOrder = [
+      { id: 'overview', label: '導覽: 雙城全景' },
+      { id: 'westcity', label: '導覽: 西岸海灣城' },
+      { id: 'valleyhsr', label: '導覽: 城際高鐵谷' },
+      { id: 'eastcity', label: '導覽: 東岸科技城' },
+      { id: 'bamboo', label: '導覽: 竹節高塔' },
+      { id: 'ferris', label: '導覽: 摩天輪' },
+      { id: 'lighthouse', label: '導覽: 旋轉燈塔' },
+      { id: 'watershow', label: '導覽: 河面水舞' },
+    ];
+    let tourIdx = 0;
+    this._tourBtn = this._makeBtn(tourOrder[0].label, () => {
+      tourIdx = (tourIdx + 1) % tourOrder.length;
+      const cur = tourOrder[tourIdx];
+      this._tourBtn.textContent = cur.label;
+      this.state.events.emit('ui:tourLandmark', cur.id);
+    });
+
+    // NEW: Simulation Speed cycler (Pause / 1x / 2x / 4x)
+    const speedOrder = [
+      { val: 1, label: '倍速: 1×' },
+      { val: 2, label: '倍速: 2×' },
+      { val: 4, label: '倍速: 4×' },
+      { val: 0, label: '倍速: 暫停' },
+    ];
+    let speedIdx = 0;
+    this._speedBtn = this._makeBtn(speedOrder[0].label, () => {
+      speedIdx = (speedIdx + 1) % speedOrder.length;
+      const cur = speedOrder[speedIdx];
+      this._speedBtn.textContent = cur.label;
+      this._speedBtn.classList.toggle('active', cur.val !== 1);
+      if (this.engine?.setTimeScale) this.engine.setTimeScale(cur.val);
+    });
+
+    // NEW: Quick Time-of-Day preset cycler
+    const timePresets = [
+      { h: 9.5, label: '時段: 早晨' },
+      { h: 13.5, label: '時段: 正午' },
+      { h: 17.8, label: '時段: 黃昏' },
+      { h: 22.0, label: '時段: 深夜' },
+    ];
+    let timeIdx = 0;
+    this._timePresetBtn = this._makeBtn(timePresets[0].label, () => {
+      timeIdx = (timeIdx + 1) % timePresets.length;
+      const cur = timePresets[timeIdx];
+      this._timePresetBtn.textContent = cur.label;
+      this.state.events.emit('ui:setTimeOfDay', cur.h);
+    });
+
+    // NEW: Quick Weather cycler
+    const weatherPresets = [
+      { id: 'clear', label: '天氣: 晴朗' },
+      { id: 'cloudy', label: '天氣: 多雲' },
+      { id: 'rain', label: '天氣: 細雨' },
+      { id: 'storm', label: '天氣: 暴雨' },
+      { id: 'fog', label: '天氣: 濃霧' },
+    ];
+    let weatherIdx = 0;
+    this._weatherPresetBtn = this._makeBtn(weatherPresets[0].label, () => {
+      weatherIdx = (weatherIdx + 1) % weatherPresets.length;
+      const cur = weatherPresets[weatherIdx];
+      this._weatherPresetBtn.textContent = cur.label;
+      this.state.events.emit('ui:setWeather', cur.id);
+    });
+
+    // Season cycler
+    const seasonOrder = [
+      { id: 'spring', label: '季節: 春櫻' },
+      { id: 'summer', label: '季節: 盛夏' },
+      { id: 'autumn', label: '季節: 秋楓' },
+      { id: 'winter', label: '季節: 冬雪' },
+    ];
+    let seasonIdx = 0;
+    this._seasonBtn = this._makeBtn(seasonOrder[0].label, () => {
+      seasonIdx = (seasonIdx + 1) % seasonOrder.length;
+      const cur = seasonOrder[seasonIdx];
+      this._seasonBtn.textContent = cur.label;
+      this.state.events.emit('ui:setSeason', cur.id);
+    });
+
+    // NEW: Graphics Quality preset cycler (Low / Medium / High)
+    const qualityOrder = [
+      { id: 'medium', label: '畫質: 中' },
+      { id: 'low', label: '畫質: 極速' },
+      { id: 'high', label: '畫質: 高' },
+    ];
+    let qualityIdx = 0;
+    this._qualityBtn = this._makeBtn(qualityOrder[0].label, () => {
+      qualityIdx = (qualityIdx + 1) % qualityOrder.length;
+      const cur = qualityOrder[qualityIdx];
+      this._qualityBtn.textContent = cur.label;
+      if (this.engine?.setQuality) this.engine.setQuality(cur.id);
+    });
+
+    // More Options drawer toggle
+    this._moreBtn = this._makeBtn('更多選項 ▾', () => {
+      const opening = this._moreDrawer?.classList.contains('hidden');
+      if (this._moreDrawer) this._moreDrawer.classList.toggle('hidden', !opening);
+      this._moreBtn.classList.toggle('active', opening);
+      if (opening && this._buildDrawer) this._buildDrawer.classList.add('hidden');
+    });
+
+    topRow.append(
+      this._inspectBtn,
+      this._buildBtn,
+      this._demolishBtn,
+      this._makeDivider(),
+      this._rotBtn,
+      this._undoBtn,
+      this._redoBtn,
+      this._makeDivider(),
+      this._camModeCycleBtn,
+      this._tourBtn,
+      this._speedBtn,
+      this._makeDivider(),
+      this._timePresetBtn,
+      this._weatherPresetBtn,
+      this._seasonBtn,
+      this._makeDivider(),
+      this._qualityBtn,
+      this._moreBtn
+    );
+
+    // Collapsible Advanced Controls Drawer (hidden by default so viewport stays ultra-clean!)
+    const moreDrawer = document.createElement('div');
+    moreDrawer.className = 'more-drawer hidden';
+    this._moreDrawer = moreDrawer;
+
+    // Drawer Row A: Performance & Camera
+    const perfRow = document.createElement('div');
+    perfRow.className = 'toolbar-row';
+
+    let shadowsOn = true;
+    const shadowsBtn = this._makeBtn('陰影: 開', () => {
+      shadowsOn = !shadowsOn;
+      shadowsBtn.textContent = shadowsOn ? '陰影: 開' : '陰影: 關';
+      shadowsBtn.classList.toggle('active', shadowsOn);
+      if (this.engine?.setShadowsEnabled) this.engine.setShadowsEnabled(shadowsOn);
+    });
+    shadowsBtn.classList.add('active');
+
+    let bloomOn = true;
+    const bloomBtn = this._makeBtn('泛光: 開', () => {
+      bloomOn = !bloomOn;
+      bloomBtn.textContent = bloomOn ? '泛光: 開' : '泛光: 關';
+      bloomBtn.classList.toggle('active', bloomOn);
+      if (this.engine?.setBloomEnabled) this.engine.setBloomEnabled(bloomOn);
+    });
+    bloomBtn.classList.add('active');
+
+    const resetCamBtn = this._makeBtn('重置鏡頭', () => {
+      if (this.engine?.resetCamera) this.engine.resetCamera();
+    });
+
+    let widgetsOn = false;
+    const widgetsBtn = this._makeBtn('雷達/圖表: 關', () => {
+      widgetsOn = !widgetsOn;
+      widgetsBtn.textContent = widgetsOn ? '雷達/圖表: 開' : '雷達/圖表: 關';
+      widgetsBtn.classList.toggle('active', widgetsOn);
+      this.state.events.emit('ui:toggleWidgets', widgetsOn);
+    });
+
+    let inspectorOn = false;
+    const inspectorBtn = this._makeBtn('右側面板: 關', () => {
+      inspectorOn = !inspectorOn;
+      inspectorBtn.textContent = inspectorOn ? '右側面板: 開' : '右側面板: 關';
+      inspectorBtn.classList.toggle('active', inspectorOn);
+      if (this._inspectorEl) this._inspectorEl.classList.toggle('hidden', !inspectorOn);
+    });
+    if (this._inspectorEl) this._inspectorEl.classList.add('hidden');
 
     this._gridBtn = this._makeBtn('格線 (G)', () => this._toggleGrid());
     this._gridBtn.classList.add('active');
 
-    this._showcaseBtn = this._makeBtn('示範區 (P)', () => this.state.events.emit('ui:loadShowcase'));
+    perfRow.append(shadowsBtn, bloomBtn, resetCamBtn, this._makeDivider(), widgetsBtn, inspectorBtn, this._gridBtn, this._variantBtn);
+
+    // Drawer Row B: City, FX & Photo Studio
+    const fxRow = document.createElement('div');
+    fxRow.className = 'toolbar-row';
+
+    this._flagshipBtn = this._makeBtn('雙城旗艦', () => this.state.events.emit('ui:loadFlagshipCity'));
+    this._showcaseBtn = this._makeBtn('示範區', () => this.state.events.emit('ui:loadShowcase'));
     this._clearBtn = this._makeBtn('清空', () => this.state.events.emit('ui:clearAllTiles'));
+
+    let aiOn = false;
+    this._aiPlannerBtn = this._makeBtn('AI 擴建', () => {
+      aiOn = !aiOn;
+      this._aiPlannerBtn.classList.toggle('active', aiOn);
+      this.state.events.emit('ui:toggleAutoPlanner', aiOn);
+    });
+
+    this._fireworksBtn = this._makeBtn('煙火 (F)', () => this.state.events.emit('ui:launchFireworks'));
+
+    let trailsOn = false;
+    this._trailsBtn = this._makeBtn('光軌', () => {
+      trailsOn = !trailsOn;
+      this._trailsBtn.classList.toggle('active', trailsOn);
+      this.state.events.emit('ui:toggleLightTrails', trailsOn);
+    });
+
+    let festivalOn = false;
+    this._festivalBtn = this._makeBtn('水燈節', () => {
+      festivalOn = !festivalOn;
+      this._festivalBtn.classList.toggle('active', festivalOn);
+      this.state.events.emit('ui:toggleFestival', festivalOn);
+    });
+
+    this._filterBtn = this._makeBtn('濾鏡: 原色', () => this.state.events.emit('ui:cyclePhotoFilter'));
+    this.state.events.on('photo:filterChanged', (p) => {
+      if (this._filterBtn && p?.label) this._filterBtn.textContent = p.label;
+    });
+    this._pngBtn = this._makeBtn('拍 PNG', () => this.state.events.emit('ui:capturePng'));
+    this._screenshotBtn = this._makeBtn('截圖 (H)', () => this.state.events.emit('ui:toggleScreenshotMode'));
+
+    fxRow.append(
+      this._flagshipBtn,
+      this._showcaseBtn,
+      this._aiPlannerBtn,
+      this._clearBtn,
+      this._makeDivider(),
+      this._fireworksBtn,
+      this._trailsBtn,
+      this._festivalBtn,
+      this._filterBtn,
+      this._pngBtn,
+      this._screenshotBtn
+    );
+
+    // Drawer Row C: Save / Share / Audio
+    const ioRow = document.createElement('div');
+    ioRow.className = 'toolbar-row';
+
+    this._exportBtn = this._makeBtn('匯出 JSON', () => this.state.events.emit('ui:exportSave'));
+    const importInput = document.createElement('input');
+    importInput.type = 'file';
+    importInput.accept = '.json,application/json';
+    importInput.style.display = 'none';
+    importInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      this.state.events.emit('ui:importSave', text);
+      importInput.value = '';
+    });
+    this._importBtn = this._makeBtn('匯入 JSON', () => importInput.click());
+    this._shareBtn = this._makeBtn('分享連結', () => {
+      this.state.events.emit('ui:shareCityUrl');
+      this._shareBtn.textContent = '已複製連結!';
+      setTimeout(() => {
+        if (this._shareBtn) this._shareBtn.textContent = '分享連結';
+      }, 2000);
+    });
 
     let ambMuted = false;
     this._ambientMuteBtn = this._makeBtn('環境音: 開', () => {
@@ -180,153 +457,22 @@ export class UIManager {
     });
     this._sfxMuteBtn.classList.add('active');
 
-    this._flagshipBtn = this._makeBtn('旗艦都會 (10×)', () => this.state.events.emit('ui:loadFlagshipCity'));
-
-    const camModes = [
-      { id: 'orbit', label: '軌道' },
-      { id: 'cinematic', label: '空拍' },
-      { id: 'follow', label: '列車' },
-      { id: 'street', label: '街頭' },
-    ];
-    this._camModeBtns = new Map();
-    for (const cm of camModes) {
-      const btn = this._makeBtn(cm.label, () => this.state.setCameraMode(cm.id));
-      if (this.state.cameraMode === cm.id) btn.classList.add('active');
-      this._camModeBtns.set(cm.id, btn);
-    }
-    this.state.events.on('camera:modeChanged', ({ mode }) => {
-      for (const [id, btn] of this._camModeBtns.entries()) {
-        btn.classList.toggle('active', id === mode);
-      }
-    });
-
-    this._exportBtn = this._makeBtn('匯出 JSON', () => this.state.events.emit('ui:exportSave'));
-    const importInput = document.createElement('input');
-    importInput.type = 'file';
-    importInput.accept = '.json,application/json';
-    importInput.style.display = 'none';
-    importInput.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const text = await file.text();
-      this.state.events.emit('ui:importSave', text);
-      importInput.value = '';
-    });
-    this._importBtn = this._makeBtn('匯入 JSON', () => importInput.click());
-    this._screenshotBtn = this._makeBtn('截圖 (H)', () =>
-      this.state.events.emit('ui:toggleScreenshotMode')
-    );
-    this._fireworksBtn = this._makeBtn('煙火 (F)', () =>
-      this.state.events.emit('ui:launchFireworks')
-    );
-
-    const seasonOrder = [
-      { id: 'spring', label: '季節: 春櫻' },
-      { id: 'summer', label: '季節: 盛夏' },
-      { id: 'autumn', label: '季節: 秋楓' },
-      { id: 'winter', label: '季節: 冬雪' },
-    ];
-    let seasonIdx = 0;
-    this._seasonBtn = this._makeBtn(seasonOrder[0].label, () => {
-      seasonIdx = (seasonIdx + 1) % seasonOrder.length;
-      const cur = seasonOrder[seasonIdx];
-      this._seasonBtn.textContent = cur.label;
-      this.state.events.emit('ui:setSeason', cur.id);
-    });
-
-    const tourOrder = [
-      { id: 'overview', label: '導覽: 雙城全景' },
-      { id: 'westcity', label: '導覽: 西岸海灣城' },
-      { id: 'valleyhsr', label: '導覽: 城際高鐵谷' },
-      { id: 'eastcity', label: '導覽: 東岸科技城' },
-      { id: 'bamboo', label: '導覽: 竹節高塔' },
-      { id: 'ferris', label: '導覽: 摩天輪' },
-      { id: 'lighthouse', label: '導覽: 旋轉燈塔' },
-      { id: 'watershow', label: '導覽: 河面水舞' },
-    ];
-    let tourIdx = 0;
-    this._tourBtn = this._makeBtn(tourOrder[0].label, () => {
-      tourIdx = (tourIdx + 1) % tourOrder.length;
-      const cur = tourOrder[tourIdx];
-      this._tourBtn.textContent = cur.label;
-      this.state.events.emit('ui:tourLandmark', cur.id);
-    });
-
-    let trailsOn = false;
-    this._trailsBtn = this._makeBtn('光軌', () => {
-      trailsOn = !trailsOn;
-      this._trailsBtn.classList.toggle('active', trailsOn);
-      this.state.events.emit('ui:toggleLightTrails', trailsOn);
-    });
-
-    let festivalOn = false;
-    this._festivalBtn = this._makeBtn('水燈節', () => {
-      festivalOn = !festivalOn;
-      this._festivalBtn.classList.toggle('active', festivalOn);
-      this.state.events.emit('ui:toggleFestival', festivalOn);
-    });
-
-    let aiOn = false;
-    this._aiPlannerBtn = this._makeBtn('AI 擴建', () => {
-      aiOn = !aiOn;
-      this._aiPlannerBtn.classList.toggle('active', aiOn);
-      this.state.events.emit('ui:toggleAutoPlanner', aiOn);
-    });
-
-    this._filterBtn = this._makeBtn('濾鏡: 原色', () => {
-      this.state.events.emit('ui:cyclePhotoFilter');
-    });
-    this.state.events.on('photo:filterChanged', (p) => {
-      if (this._filterBtn && p?.label) this._filterBtn.textContent = p.label;
-    });
-
-    this._pngBtn = this._makeBtn('拍 PNG', () => this.state.events.emit('ui:capturePng'));
-    this._shareBtn = this._makeBtn('分享連結', () => {
-      this.state.events.emit('ui:shareCityUrl');
-      this._shareBtn.textContent = '已複製連結!';
-      setTimeout(() => {
-        if (this._shareBtn) this._shareBtn.textContent = '分享連結';
-      }, 2000);
-    });
-
-    topRow.append(
-      this._inspectBtn,
-      this._buildBtn,
-      this._demolishBtn,
-      this._makeDivider(),
-      this._rotBtn,
-      this._variantBtn,
-      this._undoBtn,
-      this._redoBtn,
-      this._makeDivider(),
-      this._gridBtn,
-      this._showcaseBtn,
-      this._flagshipBtn,
-      this._aiPlannerBtn,
-      this._clearBtn,
-      this._makeDivider(),
-      ...this._camModeBtns.values(),
-      this._tourBtn,
-      this._makeDivider(),
+    ioRow.append(
       this._exportBtn,
       this._importBtn,
       importInput,
       this._shareBtn,
-      this._screenshotBtn,
-      this._pngBtn,
-      this._filterBtn,
-      this._fireworksBtn,
-      this._trailsBtn,
-      this._festivalBtn,
-      this._seasonBtn,
       this._makeDivider(),
       this._ambientMuteBtn,
       this._sfxMuteBtn
     );
 
-    // Row 2: 6 live procedural PBR swatch buttons
+    moreDrawer.append(perfRow, fxRow, ioRow);
+
+    // Collapsible Build Palette Drawer (hidden by default until clicking 建造!)
     const swatchRow = document.createElement('div');
-    swatchRow.className = 'swatch-row';
+    swatchRow.className = 'swatch-row hidden';
+    this._buildDrawer = swatchRow;
     this._swatchBtns = new Map();
 
     for (const item of PBR_PALETTE_ITEMS) {
@@ -341,14 +487,12 @@ export class UIManager {
       if (this.textures) {
         if (item.isRoadSystem) {
           const crossTex = this.textures._textureCache.get('road_tile_cross_map');
-          thumb.src = crossTex
-            ? this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 52)
-            : this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 52);
+          thumb.src = this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 40);
           if (crossTex && crossTex.image && typeof crossTex.image.toDataURL === 'function') {
             thumb.src = crossTex.image.toDataURL('image/png');
           }
         } else {
-          thumb.src = this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 52);
+          thumb.src = this.textures.getThumbnail(item.pbrKey, item.pbrOptions, 40);
         }
       }
 
@@ -356,13 +500,7 @@ export class UIManager {
       meta.className = 'swatch-meta';
       const title = document.createElement('span');
       title.textContent = item.shortLabel;
-      const parts = document.createElement('span');
-      parts.className = 'swatch-parts';
-      const spec = PBR_MATERIAL_SPECS[item.pbrKey];
-      parts.textContent = item.isRoadSystem
-        ? '4向拼接·跨河橋'
-        : `${item.partsCount}構件${spec && spec.hasEmissive ? '·夜景發光' : ''}`;
-      meta.append(title, parts);
+      meta.append(title);
 
       btn.append(thumb, meta);
       btn.addEventListener('click', () => {
@@ -373,9 +511,9 @@ export class UIManager {
     }
 
     this._hintEl = document.createElement('span');
-    this._hintEl.className = 'toolbar-placeholder';
+    this._hintEl.className = 'toolbar-placeholder hidden';
 
-    this._toolbarEl.append(topRow, swatchRow, this._hintEl);
+    this._toolbarEl.append(moreDrawer, swatchRow, topRow, this._hintEl);
     this._syncToolbarStates();
     this._syncHistoryButtons(this.state.history.getSummary());
   }
