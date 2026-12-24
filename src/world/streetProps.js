@@ -3,9 +3,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LAND_LEVEL, gridToWorld } from './terrain.js';
 import { getRoadMask } from './roadSystem.js';
 
-const MAX_LAMP_INSTANCES = 1024;
-const MAX_SIGNAL_INSTANCES = 512;
-const MAX_PROP_INSTANCES = 512;
+const MAX_LAMP_INSTANCES = 4096;
+const MAX_SIGNAL_INSTANCES = 1024;
+const MAX_PROP_INSTANCES = 2048;
 
 function propBox(w, h, d, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, colorHex = 0xffffff } = {}) {
   const raw = new THREE.BoxGeometry(w, h, d);

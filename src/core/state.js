@@ -1,7 +1,7 @@
 import { EventBus } from './eventBus.js';
 import { HistoryStack } from './history.js';
 
-export const GRID_SIZE = 48;
+export const GRID_SIZE = 152;
 export const TILE_SIZE = 2;
 
 export const WEATHER_TYPES = Object.freeze({
@@ -96,17 +96,19 @@ export class GameState {
     return true;
   }
 
-  setTileContent(gx, gz, content) {
+  setTileContent(gx, gz, content, { silent = false } = {}) {
     const tile = this.getTile(gx, gz);
     if (!tile) return false;
     const prev = tile.content ? { ...tile.content } : null;
     tile.content = content ? { ...content } : null;
-    this.events.emit('grid:tileChanged', { gx, gz, prev, next: tile.content, tile });
+    if (!silent) {
+      this.events.emit('grid:tileChanged', { gx, gz, prev, next: tile.content, tile });
+    }
     return true;
   }
 
-  clearTileContent(gx, gz) {
-    return this.setTileContent(gx, gz, null);
+  clearTileContent(gx, gz, opts) {
+    return this.setTileContent(gx, gz, null, opts);
   }
 
   setActiveTool(tool, paletteItem) {

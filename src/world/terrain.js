@@ -8,27 +8,30 @@ export const RIVERBED_DEEP = -1.85;
  * Deterministic river centerline in grid coordinates (gz as a function of gx).
  * Shared by terrain, river water, and future Day 3/7 bridges & Day 9 ferries.
  */
-export function getRiverCenterGz(gx, gridSize = 48) {
+export function getRiverCenterGz(gx, gridSize = 152) {
   const t = gx / gridSize;
+  const scale = gridSize / 48;
   return (
     gridSize * 0.5 +
-    Math.sin(t * Math.PI * 2 - 0.35) * 3.6 +
-    Math.cos(t * Math.PI * 4 + 0.5) * 0.75
+    Math.sin(t * Math.PI * 2 - 0.35) * (3.6 * scale) +
+    Math.cos(t * Math.PI * 4 + 0.5) * (0.75 * scale)
   );
 }
 
 /**
  * River half-width in grid tiles at column gx (gentle natural widening).
  */
-export function getRiverHalfWidth(gx, gridSize = 48) {
+export function getRiverHalfWidth(gx, gridSize = 152) {
   const t = gx / gridSize;
-  return 3.15 + Math.sin(t * Math.PI * 3 + 0.4) * 0.35;
+  const scale = gridSize / 48;
+  const widthFactor = Math.min(2.2, 1 + (scale - 1) * 0.55);
+  return (3.15 + Math.sin(t * Math.PI * 3 + 0.4) * 0.35) * widthFactor;
 }
 
 /**
  * Convert grid coordinate (gx, gz) to world (x, z) tile center.
  */
-export function gridToWorld(gx, gz, gridSize = 48, tileSize = 2) {
+export function gridToWorld(gx, gz, gridSize = 152, tileSize = 2) {
   const half = (gridSize - 1) * 0.5;
   return {
     x: (gx - half) * tileSize,
@@ -39,7 +42,7 @@ export function gridToWorld(gx, gz, gridSize = 48, tileSize = 2) {
 /**
  * Convert world (x, z) to integer grid coordinate (gx, gz).
  */
-export function worldToGrid(x, z, gridSize = 48, tileSize = 2) {
+export function worldToGrid(x, z, gridSize = 152, tileSize = 2) {
   const half = gridSize * 0.5;
   const gx = Math.floor(x / tileSize + half);
   const gz = Math.floor(z / tileSize + half);
@@ -343,7 +346,7 @@ export class TerrainSystem {
     const N = this.state.gridSize;
     const T = this.state.tileSize;
     const span = N * T; // 96
-    const segs = N * 3; // 144x144 subdivisions for crisp curved embankment edges
+    const segs = Math.min(N * 2, 224); // Crisp curved embankment edges while keeping 60fps vertex budget
 
     const geo = new THREE.PlaneGeometry(span, span, segs, segs);
     geo.rotateX(-Math.PI / 2);

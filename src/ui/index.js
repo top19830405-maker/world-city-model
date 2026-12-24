@@ -180,7 +180,7 @@ export class UIManager {
     });
     this._sfxMuteBtn.classList.add('active');
 
-    this._flagshipBtn = this._makeBtn('旗艦都會', () => this.state.events.emit('ui:loadFlagshipCity'));
+    this._flagshipBtn = this._makeBtn('旗艦都會 (10×)', () => this.state.events.emit('ui:loadFlagshipCity'));
 
     const camModes = [
       { id: 'orbit', label: '軌道' },

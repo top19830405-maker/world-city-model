@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LAND_LEVEL, gridToWorld } from '../world/terrain.js';
 
-const MAX_TRAILS = 160;
+const MAX_TRAILS = 640;
 
 /**
  * Day 24: Cinematic Night Long-Exposure Traffic Light Trails (2 Draw Calls).

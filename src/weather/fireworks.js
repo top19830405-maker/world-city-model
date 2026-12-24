@@ -119,13 +119,13 @@ export class FireworksSystem {
     const slot = this._rockets.find((r) => !r.active);
     if (!slot) return false;
     slot.active = true;
-    slot.x = (Math.random() - 0.5) * 44;
+    slot.x = (Math.random() - 0.5) * 140;
     slot.y = LAND_LEVEL + 0.8;
-    slot.z = (Math.random() - 0.5) * 14;
-    slot.vx = (Math.random() - 0.5) * 2.4;
-    slot.vy = 18 + Math.random() * 7;
-    slot.vz = (Math.random() - 0.5) * 2.4;
-    slot.targetY = 18 + Math.random() * 14;
+    slot.z = (Math.random() - 0.5) * 36;
+    slot.vx = (Math.random() - 0.5) * 2.8;
+    slot.vy = 24 + Math.random() * 10;
+    slot.vz = (Math.random() - 0.5) * 2.8;
+    slot.targetY = 26 + Math.random() * 20;
     slot.colorHex = PALETTE[Math.floor(Math.random() * PALETTE.length)];
     return true;
   }

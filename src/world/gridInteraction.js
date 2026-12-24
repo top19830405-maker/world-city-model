@@ -1274,11 +1274,12 @@ export class GridInteractionSystem {
    * demolishable, and undoable!
    */
   loadShowcaseStrip({ recordHistory = true } = {}) {
-    // Dynamically find safe buildable north-shore land rows around center x=20..27
-    let frontGz = 20;
-    for (let gz = 26; gz >= 12; gz--) {
+    const gs = this.state.gridSize;
+    const mid = Math.floor(gs * 0.5);
+    let frontGz = mid - 10;
+    for (let gz = mid; gz >= 8; gz--) {
       let allLand = true;
-      for (let gx = 20; gx <= 27; gx++) {
+      for (let gx = mid - 12; gx <= mid + 12; gx++) {
         const t = this.state.getTile(gx, gz);
         const back = this.state.getTile(gx, gz - 1);
         if (!t || t.terrain !== 'land' || !back || back.terrain !== 'land') {
@@ -1293,15 +1294,13 @@ export class GridInteractionSystem {
     }
 
     const placements = [];
-
-    // East-West Waterfront Boulevard (auto-connecting road on north-shore land)
-    for (let gx = 19; gx <= 27; gx++) {
+    // East-West Waterfront Boulevard
+    for (let gx = mid - 14; gx <= mid + 14; gx++) {
       placements.push({ gx, gz: frontGz, type: 'road', rotation: 0 });
     }
-
-    // North-South Cross-River Avenue (creates 4-way intersection at gx=23, frontGz + Cross-River Bridge!)
-    for (let gz = 14; gz <= 32; gz++) {
-      placements.push({ gx: 23, gz, type: 'road', rotation: 0 });
+    // North-South Cross-River Avenue
+    for (let gz = frontGz - 12; gz <= mid + 18; gz++) {
+      placements.push({ gx: mid, gz, type: 'road', rotation: 0 });
     }
 
     // North-shore pedestrian sidewalk strip & showcase of Day 2 PBR + Day 4 all 9 Residential variants!

@@ -20,13 +20,13 @@ export class CityEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x9bc4e8);
-    this.scene.fog = new THREE.FogExp2(0xb8d4ec, 0.0026);
+    this.scene.fog = new THREE.FogExp2(0xb8d4ec, 0.0012);
 
     const width = window.innerWidth;
     const height = window.innerHeight;
 
-    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.25, 650);
-    this.camera.position.set(36, 26, 44);
+    this.camera = new THREE.PerspectiveCamera(46, width / height, 0.4, 1800);
+    this.camera.position.set(86, 64, 104);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -48,14 +48,14 @@ export class CityEngine {
     this.controls.dampingFactor = 0.065;
     this.controls.maxPolarAngle = Math.PI * 0.482;
     this.controls.minDistance = 8;
-    this.controls.maxDistance = 155;
+    this.controls.maxDistance = 380;
     this.controls.target.set(0, 0, 0);
 
     this.cameraController = new CameraController(this.camera, this.controls, this.state);
 
     // Physical Sky dome (driven dynamically by Weather/Day-Night system)
     this.sky = new Sky();
-    this.sky.scale.setScalar(500);
+    this.sky.scale.setScalar(1600);
     this.scene.add(this.sky);
 
     // Base lighting rig (refined in Day 10 & Day 11)
@@ -66,13 +66,13 @@ export class CityEngine {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 5;
-    this.sunLight.shadow.camera.far = 220;
-    const shadowBounds = 64;
+    this.sunLight.shadow.camera.far = 520;
+    const shadowBounds = 170;
     this.sunLight.shadow.camera.left = -shadowBounds;
     this.sunLight.shadow.camera.right = shadowBounds;
     this.sunLight.shadow.camera.top = shadowBounds;
     this.sunLight.shadow.camera.bottom = -shadowBounds;
-    this.sunLight.shadow.bias = -0.00045;
+    this.sunLight.shadow.bias = -0.00055;
     this.scene.add(this.sunLight);
 
     this._sunDir = new THREE.Vector3();

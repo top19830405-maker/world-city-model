@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LAND_LEVEL, gridToWorld } from '../world/terrain.js';
 
-const MAX_ROOFTOPS = 256;
+const MAX_ROOFTOPS = 1024;
 
 /**
  * Day 26: Rooftop Architectural Details (InstancedMesh, 3 Draw Calls total).

@@ -55,9 +55,9 @@ export class HarborLighthouseSystem {
   }
 
   _buildLighthouse() {
-    const gx = 41;
-    const centerGz = getRiverCenterGz(gx);
-    const halfW = getRiverHalfWidth(gx);
+    const gx = Math.round(this.state.gridSize * 0.84);
+    const centerGz = getRiverCenterGz(gx, this.state.gridSize);
+    const halfW = getRiverHalfWidth(gx, this.state.gridSize);
     const gz = Math.max(4, Math.floor(centerGz - halfW - 1.5));
     const wp = gridToWorld(gx, gz, this.state.gridSize, this.state.tileSize);
 

@@ -37,8 +37,15 @@ function bootstrap() {
   const saveManager = new SaveManager(state);
   const shareCode = new ShareCodeManager(state);
   if (!shareCode.tryLoadFromURL()) {
-    saveManager.restoreFromLocalStorage();
+    if (!saveManager.restoreFromLocalStorage()) {
+      loadFlagshipCity(state, { recordHistory: false });
+    }
   }
+  world.roads.rebuild();
+  world.bridges.rebuild();
+  world.elevatedRail.rebuild();
+  world.parks.rebuild();
+  world.streetProps.rebuild();
 
   const buildings = new BuildingManager(engine, state, textures);
   buildings.rebuildAll();
@@ -62,20 +69,29 @@ function bootstrap() {
   const perfTuner = new PerfTuner(engine, state);
   const ui = new UIManager(engine, state, textures);
 
-  state.events.on('ui:loadFlagshipCity', () => {
-    loadFlagshipCity(state, { recordHistory: true });
+  const rebuildAllWorldSystems = () => {
+    world.roads.rebuild();
+    world.bridges.rebuild();
+    world.elevatedRail.rebuild();
+    world.parks.rebuild();
+    world.streetProps.rebuild();
     buildings.rebuildAll();
     agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
+    agents.traffic.rebuildNetwork();
+    agents.pedestrians.rebuild();
     minimap.redraw();
+  };
+
+  state.events.on('ui:loadFlagshipCity', () => {
+    loadFlagshipCity(state, { recordHistory: true });
+    rebuildAllWorldSystems();
     saveManager.saveToLocalStorage();
   });
   state.events.on('ui:exportSave', () => saveManager.exportToFile());
   state.events.on('ui:importSave', (jsonText) => {
     try {
       saveManager.importFromJSONString(jsonText);
-      buildings.rebuildAll();
-      agents.metroTrain.setWaypoints(world.elevatedRail.getTrackWaypoints());
-      minimap.redraw();
+      rebuildAllWorldSystems();
     } catch (err) {
       console.error('匯入存檔失敗:', err);
     }

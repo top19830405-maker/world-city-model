@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LAND_LEVEL, gridToWorld } from './terrain.js';
 
 export const RAIL_DECK_Y = LAND_LEVEL + 2.55;
-const MAX_RAIL_INSTANCES = 512;
+const MAX_RAIL_INSTANCES = 2048;
 
 function rBox(w, h, d, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, colorHex = 0xffffff } = {}) {
   const raw = new THREE.BoxGeometry(w, h, d);

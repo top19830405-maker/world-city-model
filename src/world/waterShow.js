@@ -21,8 +21,8 @@ export class WaterShowSystem {
     this._elapsed = 0;
     this._disposables = [];
 
-    const gx = 23;
-    const gz = Math.round(getRiverCenterGz(gx));
+    const gx = Math.round(this.state.gridSize * 0.5);
+    const gz = Math.round(getRiverCenterGz(gx, this.state.gridSize));
     const wp = gridToWorld(gx, gz, this.state.gridSize, this.state.tileSize);
     this._origin = { x: wp.x, y: WATER_LEVEL + 0.08, z: wp.z };
 

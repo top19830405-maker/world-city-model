@@ -24,9 +24,9 @@ export class ContainerPortSystem {
   }
 
   _buildPort() {
-    const startGx = 38;
-    const centerGz = getRiverCenterGz(40);
-    const halfW = getRiverHalfWidth(40);
+    const startGx = Math.round(this.state.gridSize * 0.78);
+    const centerGz = getRiverCenterGz(startGx + 2, this.state.gridSize);
+    const halfW = getRiverHalfWidth(startGx + 2, this.state.gridSize);
     const dockGz = Math.min(this.state.gridSize - 6, Math.ceil(centerGz + halfW + 1.5));
 
     const craneOrangeMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, metalness: 0.55 });

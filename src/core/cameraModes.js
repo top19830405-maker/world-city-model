@@ -102,11 +102,11 @@ export class CameraModesController {
     const smooth = 1 - Math.exp(-3.5 * delta);
 
     if (mode === CAMERA_MODES.CINEMATIC) {
-      const angle = this._elapsed * 0.14;
-      const radius = 38 + Math.sin(this._elapsed * 0.23) * 6;
-      const height = 22 + Math.sin(this._elapsed * 0.31) * 5;
+      const angle = this._elapsed * 0.1;
+      const radius = 108 + Math.sin(this._elapsed * 0.2) * 18;
+      const height = 56 + Math.sin(this._elapsed * 0.27) * 12;
       this._desiredPos.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius);
-      this._desiredTarget.set(Math.sin(angle * 0.5) * 6, 3.0, Math.cos(angle * 0.5) * 4);
+      this._desiredTarget.set(Math.sin(angle * 0.5) * 18, 4.0, Math.cos(angle * 0.5) * 12);
       cam.position.lerp(this._desiredPos, smooth);
       if (controls) {
         controls.target.lerp(this._desiredTarget, smooth);

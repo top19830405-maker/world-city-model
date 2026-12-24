@@ -57,9 +57,9 @@ export class AirTrafficSystem {
 
   _buildBalloons() {
     const configs = [
-      { radius: 22, alt: 19.5, speed: 0.08, phase: 0.4, colors: ['#ef4444', '#f8fafc', '#f59e0b'] },
-      { radius: 30, alt: 23.0, speed: -0.065, phase: 2.5, colors: ['#0ea5e9', '#f8fafc', '#6366f1'] },
-      { radius: 17, alt: 25.5, speed: 0.055, phase: 4.3, colors: ['#10b981', '#fef08a', '#ec4899'] },
+      { radius: 64, alt: 28.5, speed: 0.055, phase: 0.4, colors: ['#ef4444', '#f8fafc', '#f59e0b'] },
+      { radius: 92, alt: 34.0, speed: -0.045, phase: 2.5, colors: ['#0ea5e9', '#f8fafc', '#6366f1'] },
+      { radius: 48, alt: 39.5, speed: 0.04, phase: 4.3, colors: ['#10b981', '#fef08a', '#ec4899'] },
     ];
 
     const envGeo = new THREE.SphereGeometry(1.75, 16, 12);
@@ -116,8 +116,8 @@ export class AirTrafficSystem {
 
   _buildHelicopters() {
     const configs = [
-      { rx: 32, rz: 18, alt: 16.5, speed: 0.26, phase: 0.0, bodyHex: 0x0284c7 },
-      { rx: 24, rz: 28, alt: 21.0, speed: -0.22, phase: 3.1, bodyHex: 0xe11d48 },
+      { rx: 98, rz: 54, alt: 24.5, speed: 0.16, phase: 0.0, bodyHex: 0x0284c7 },
+      { rx: 72, rz: 86, alt: 30.0, speed: -0.14, phase: 3.1, bodyHex: 0xe11d48 },
     ];
 
     const bodyGeo = new THREE.BoxGeometry(0.95, 0.72, 2.0);

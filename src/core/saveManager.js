@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'living_city_autosave_v1';
+const STORAGE_KEY = 'living_city_autosave_10x_v2';
 
 /**
  * Day 15: SaveManager — LocalStorage auto-save & JSON export/import.

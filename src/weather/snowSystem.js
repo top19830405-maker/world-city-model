@@ -18,12 +18,12 @@ export class SnowSystem {
     this._flakes = [];
     for (let i = 0; i < FLAKE_COUNT; i++) {
       this._flakes.push({
-        x: (Math.random() - 0.5) * 90,
-        y: LAND_LEVEL + Math.random() * 40,
-        z: (Math.random() - 0.5) * 90,
+        x: (Math.random() - 0.5) * 280,
+        y: LAND_LEVEL + Math.random() * 58,
+        z: (Math.random() - 0.5) * 280,
         vy: 1.6 + Math.random() * 1.4,
         phase: Math.random() * Math.PI * 2,
-        scale: 0.7 + Math.random() * 0.7,
+        scale: 0.9 + Math.random() * 0.9,
       });
     }
 

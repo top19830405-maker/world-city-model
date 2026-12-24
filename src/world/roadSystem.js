@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { LAND_LEVEL, gridToWorld } from './terrain.js';
 
-const MAX_ROAD_INSTANCES = 1024;
-const MAX_CURB_INSTANCES = 2048;
+const MAX_ROAD_INSTANCES = 4096;
+const MAX_CURB_INSTANCES = 8192;
 
 /**
  * Compute 4-neighbor bitmask for a road tile at (gx, gz):

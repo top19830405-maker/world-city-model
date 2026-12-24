@@ -27,9 +27,9 @@ export class CableCarSystem {
   }
 
   _buildSystem() {
-    const gx = 15;
-    const centerGz = getRiverCenterGz(gx);
-    const halfW = getRiverHalfWidth(gx);
+    const gx = Math.round(this.state.gridSize * 0.34);
+    const centerGz = getRiverCenterGz(gx, this.state.gridSize);
+    const halfW = getRiverHalfWidth(gx, this.state.gridSize);
     const northGz = Math.max(4, Math.floor(centerGz - halfW - 1.5));
     const southGz = Math.min(this.state.gridSize - 5, Math.ceil(centerGz + halfW + 1.5));
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CAMERA_MODES } from '../core/state.js';
-import { LAND_LEVEL, getRiverCenterGz, gridToWorld } from '../world/terrain.js';
+import { LAND_LEVEL, getRiverCenterGz, getRiverHalfWidth, gridToWorld } from '../world/terrain.js';
 
 /**
  * Day 18: Landmark Guided Tour & Smooth Camera Fly-To Controller.
@@ -40,15 +40,18 @@ export class LandmarkTourController {
   flyToPreset(presetId) {
     const gs = this.state.gridSize;
     const ts = this.state.tileSize;
-    const riverGz = Math.round(getRiverCenterGz(23));
+    const mid = Math.floor(gs * 0.5);
+    const riverGz = Math.round(getRiverCenterGz(mid, gs));
+    const lhGx = Math.round(gs * 0.84);
+    const lhGz = Math.max(4, Math.floor(getRiverCenterGz(lhGx, gs) - getRiverHalfWidth(lhGx, gs) - 1.5));
 
     const presets = {
-      overview: { pos: { x: 34, y: 30, z: 36 }, look: { x: 0, y: 2, z: 0 } },
-      bamboo: this._gridPreset(21, 17, 16, 18, 16, gs, ts),
-      ferris: this._gridPreset(20, 32, 16, 15, 16, gs, ts),
-      stadium: this._gridPreset(14, 32, 18, 16, 18, gs, ts),
-      lighthouse: this._gridPreset(41, 18, 14, 12, 14, gs, ts),
-      watershow: this._gridPreset(23, riverGz, 15, 11, 15, gs, ts),
+      overview: { pos: { x: 96, y: 74, z: 112 }, look: { x: 0, y: 2, z: 0 } },
+      bamboo: this._gridPreset(mid - 4, riverGz - 14, 18, 22, 18, gs, ts),
+      ferris: this._gridPreset(mid - 6, riverGz + 14, 18, 18, 18, gs, ts),
+      stadium: this._gridPreset(mid - 20, riverGz + 15, 22, 20, 22, gs, ts),
+      lighthouse: this._gridPreset(lhGx, lhGz, 16, 14, 16, gs, ts),
+      watershow: this._gridPreset(mid, riverGz, 18, 14, 18, gs, ts),
     };
 
     const p = presets[presetId] || presets.overview;

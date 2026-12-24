@@ -13,7 +13,7 @@ import { LandmarkSystem, LANDMARK_SPECS } from './landmarks.js';
 import { ConstructionUpgradeSystem } from './construction.js';
 import { RooftopDetailsSystem } from './rooftopDetails.js';
 
-const MAX_INSTANCES_PER_MODEL = 512;
+const MAX_INSTANCES_PER_MODEL = 2048;
 
 /**
  * Building Manager: coordinates residential (Day 4), commercial & neon signage (Day 5),
